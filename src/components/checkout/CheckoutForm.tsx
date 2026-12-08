@@ -55,30 +55,34 @@ export function CheckoutForm({
   const [customerNotes, setCustomerNotes] = useState("");
 
   const [validated, setValidated] = useState<CartValidationResult | null>(null);
-  const [loadingCart, setLoadingCart] = useState(false);
+  const [validatedKey, setValidatedKey] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const cartKey = useMemo(() => JSON.stringify(items), [items]);
+  const loadingCart =
+    isHydrated && items.length > 0 && validatedKey !== cartKey && !error;
 
   useEffect(() => {
     if (!isHydrated || items.length === 0) return;
     let cancelled = false;
-    setLoadingCart(true);
     hydrateCartAction(items)
       .then((res) => {
-        if (!cancelled) setValidated(res);
+        if (!cancelled) {
+          setValidated(res);
+          setValidatedKey(cartKey);
+          setError(null);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Failed to verify cart.");
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCart(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [items, isHydrated]);
+  }, [items, isHydrated, cartKey]);
 
   const subtotal = validated?.subtotalCentavos ?? 0;
   const estimatedShipping = useMemo(

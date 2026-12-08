@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { hydrateCartAction } from "@/app/actions/cart.actions";
@@ -13,29 +13,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export function CartView() {
   const { items, isHydrated, updateQuantity, removeItem, clearCart } = useCart();
   const [validated, setValidated] = useState<CartValidationResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [validatedKey, setValidatedKey] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
+  const cartKey = useMemo(() => JSON.stringify(items), [items]);
+  const loading = isHydrated && items.length > 0 && validatedKey !== cartKey && !error;
+
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!isHydrated || items.length === 0) return;
 
     let cancelled = false;
-    if (items.length === 0) {
-      setValidated({
-        items: [],
-        subtotalCentavos: 0,
-        canCheckout: false,
-        hasWarnings: false,
-      });
-      setError(null);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
     hydrateCartAction(items)
       .then((res) => {
-        if (!cancelled) setValidated(res);
+        if (!cancelled) {
+          setValidated(res);
+          setValidatedKey(cartKey);
+          setError(null);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -43,15 +37,12 @@ export function CartView() {
             err instanceof Error ? err.message : "Failed to validate cart."
           );
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [items, isHydrated]);
+  }, [items, isHydrated, cartKey]);
 
   if (!isHydrated || (loading && !validated)) {
     return (
