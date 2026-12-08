@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ShoppingBag, User } from "lucide-react";
+import { User } from "lucide-react";
+import { CartBadgeLink } from "@/components/cart/CartBadgeLink";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 
 async function AuthNavLinks() {
@@ -76,13 +77,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
-            href="/cart"
-            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            <span>Cart</span>
-          </Link>
+          <CartBadgeLink />
 
           <Suspense
             fallback={

@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
+import { useCart } from "@/components/cart/CartProvider";
 import { formatPhp } from "@/lib/utils/currency";
 import { Button } from "@/components/ui/button";
 import type { ProductImage, ProductVariant } from "@/types/domain.types";
@@ -19,6 +21,7 @@ export function VariantSelector({
   images: ProductImage[];
   variants: ProductVariant[];
 }) {
+  const { addItem } = useCart();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const firstInStockIdx = variants.findIndex((v) => computeAvailable(v) > 0);
   const [selectedVariantId, setSelectedVariantId] = useState(
@@ -40,10 +43,11 @@ export function VariantSelector({
     setQuantity((prev) => (nextAvail <= 0 ? 1 : Math.min(prev, nextAvail)));
   }
 
-  function handleAddPlaceholder() {
+  function handleAddToCart() {
     if (!selectedVariant || available <= 0) return;
+    addItem(selectedVariant.id, quantity, selectedVariant.price_centavos);
     setFeedback(
-      `Selected ${quantity} × ${productName} (${selectedVariant.title}). Full cart persistence will connect in Phase 7.`
+      `Added ${quantity} × ${productName} (${selectedVariant.title}) to your cart.`
     );
   }
 
@@ -173,16 +177,19 @@ export function VariantSelector({
                 size="lg"
                 className="flex-1"
                 disabled={available <= 0}
-                onClick={handleAddPlaceholder}
+                onClick={handleAddToCart}
               >
                 {available <= 0 ? "Out of Stock" : "Add to Cart"}
               </Button>
             </div>
 
             {feedback ? (
-              <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                {feedback}
-              </p>
+              <div className="flex items-center justify-between gap-3 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <span>{feedback}</span>
+                <Link href="/cart" className="font-semibold underline">
+                  View Cart
+                </Link>
+              </div>
             ) : null}
           </>
         ) : (
