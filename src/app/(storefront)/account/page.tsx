@@ -43,6 +43,15 @@ async function AccountContent() {
         </CardContent>
       </Card>
 
+      <div className="flex flex-wrap gap-3">
+        <Link href="/account/orders">
+          <Button>View My Orders</Button>
+        </Link>
+        <Link href="/products">
+          <Button variant="outline">Browse Gear</Button>
+        </Link>
+      </div>
+
       {current.role === "admin" ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           You have store owner access.{" "}
