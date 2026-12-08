@@ -313,3 +313,14 @@ begin
   return true;
 end;
 $$;
+
+-- Restrict SECURITY DEFINER RPC execution to appropriate Postgres roles
+revoke all on function public.create_order_with_reservation(uuid, text, jsonb, integer, text, jsonb) from public;
+grant execute on function public.create_order_with_reservation(uuid, text, jsonb, integer, text, jsonb) to authenticated, service_role;
+
+revoke all on function public.confirm_order_payment(uuid, text, text, text) from public;
+grant execute on function public.confirm_order_payment(uuid, text, text, text) to service_role;
+
+revoke all on function public.release_order_reservation(uuid, text, text) from public;
+grant execute on function public.release_order_reservation(uuid, text, text) to service_role;
+

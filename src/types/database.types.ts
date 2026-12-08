@@ -98,10 +98,6 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
-      is_admin: {
-        Args: Record<string, never>;
-        Returns: boolean;
-      };
       create_order_with_reservation: {
         Args: {
           p_user_id: string;
