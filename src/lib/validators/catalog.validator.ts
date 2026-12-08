@@ -48,5 +48,51 @@ export const productInputSchema = z.object({
   isFeatured: z.boolean().default(false),
 });
 
+export const variantInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  sku: z
+    .string()
+    .trim()
+    .min(2, "SKU must be at least 2 characters.")
+    .max(60, "SKU must be 60 characters or fewer."),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Variation title is required.")
+    .max(100, "Variation title must be 100 characters or fewer."),
+  pricePesos: z.coerce
+    .number()
+    .finite("Price must be a valid number.")
+    .min(0, "Price cannot be negative.")
+    .max(1000000, "Price exceeds maximum allowed value."),
+  stockQuantity: z.coerce
+    .number()
+    .int("Stock quantity must be a whole number.")
+    .min(0, "Stock quantity cannot be negative.")
+    .default(0),
+  lowStockThreshold: z.coerce
+    .number()
+    .int("Low-stock threshold must be a whole number.")
+    .min(0, "Low-stock threshold cannot be negative.")
+    .default(5),
+  options: z.record(z.string(), z.string()).default({}),
+  isActive: z.boolean().default(true),
+});
+
+export function parseVariantOptionsInput(
+  raw: Record<string, string | undefined>
+): Record<string, string> {
+  const cleaned: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const trimmedKey = key.trim();
+    const trimmedVal = value?.trim() ?? "";
+    if (trimmedKey && trimmedVal) {
+      cleaned[trimmedKey] = trimmedVal;
+    }
+  }
+  return cleaned;
+}
+
 export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export type ProductInput = z.infer<typeof productInputSchema>;
+export type VariantInput = z.infer<typeof variantInputSchema>;

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listCategories } from "@/lib/services/category.service";
 import { getAdminProductById } from "@/lib/services/product.service";
+import { ImageUploader } from "@/components/admin/ImageUploader";
 import { ProductForm } from "@/components/admin/ProductForm";
+import { VariantManager } from "@/components/admin/VariantManager";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function EditAdminProductPage({
   params,
@@ -39,14 +40,13 @@ export default async function EditAdminProductPage({
 
       <ProductForm categories={categories} product={detail.product} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Variations ({detail.variants.length}) & Images ({detail.images.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-neutral-600">
-          Variation management (grip size, color, apparel size, SKU pricing) and Supabase Storage image uploads will be wired here in Phase 4.
-        </CardContent>
-      </Card>
+      <VariantManager
+        productId={detail.product.id}
+        basePriceCentavos={detail.product.base_price_centavos}
+        variants={detail.variants}
+      />
+
+      <ImageUploader productId={detail.product.id} images={detail.images} />
     </div>
   );
 }

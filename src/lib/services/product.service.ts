@@ -2,7 +2,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/services/auth.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { slugify } from "@/lib/utils/slug";
-import type { ProductInput } from "@/lib/validators/catalog.validator";
+import type { ProductInput, VariantInput } from "@/lib/validators/catalog.validator";
 import type {
   Product,
   ProductImage,
@@ -229,4 +229,245 @@ export async function updateProduct(
     throw new Error(error?.message ?? "Failed to update product.");
   }
   return data;
+}
+
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const STORAGE_BUCKET = "product-images";
+
+function normalizeVariantRow(row: {
+  id: string;
+  product_id: string;
+  sku: string;
+  title: string;
+  options: unknown;
+  price_centavos: number;
+  stock_quantity: number;
+  reserved_quantity: number;
+  low_stock_threshold: number;
+  is_default: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}): ProductVariant {
+  return {
+    ...row,
+    options:
+      typeof row.options === "object" &&
+      row.options !== null &&
+      !Array.isArray(row.options)
+        ? (row.options as Record<string, string>)
+        : {},
+  };
+}
+
+export async function upsertVariant(
+  productId: string,
+  input: VariantInput
+): Promise<ProductVariant> {
+  await requireAdmin();
+  const supabase = await createServerSupabaseClient();
+  const priceCentavos = pesosToCentavos(input.pricePesos);
+
+  if (input.id) {
+    const { data: existing, error: fetchErr } = await supabase
+      .from("product_variants")
+      .select("id, reserved_quantity")
+      .eq("id", input.id)
+      .eq("product_id", productId)
+      .single();
+
+    if (fetchErr || !existing) {
+      throw new Error("Variant not found for this product.");
+    }
+
+    if (input.stockQuantity < existing.reserved_quantity) {
+      throw new Error(
+        `Stock cannot be lower than currently reserved quantity (${existing.reserved_quantity}).`
+      );
+    }
+
+    const { data, error } = await supabase
+      .from("product_variants")
+      .update({
+        sku: input.sku,
+        title: input.title,
+        options: input.options,
+        price_centavos: priceCentavos,
+        stock_quantity: input.stockQuantity,
+        low_stock_threshold: input.lowStockThreshold,
+        is_active: input.isActive,
+      })
+      .eq("id", input.id)
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message ?? "Failed to update variant.");
+    }
+    return normalizeVariantRow(data);
+  }
+
+  const { data, error } = await supabase
+    .from("product_variants")
+    .insert({
+      product_id: productId,
+      sku: input.sku,
+      title: input.title,
+      options: input.options,
+      price_centavos: priceCentavos,
+      stock_quantity: input.stockQuantity,
+      reserved_quantity: 0,
+      low_stock_threshold: input.lowStockThreshold,
+      is_default: false,
+      is_active: input.isActive,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message ?? "Failed to create variant.");
+  }
+  return normalizeVariantRow(data);
+}
+
+export async function toggleVariantActive(
+  variantId: string,
+  isActive: boolean
+): Promise<void> {
+  await requireAdmin();
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase
+    .from("product_variants")
+    .update({ is_active: isActive })
+    .eq("id", variantId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function addProductImage(
+  productId: string,
+  file: File,
+  altText?: string
+): Promise<ProductImage> {
+  await requireAdmin();
+
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error("Only JPEG, PNG, and WebP images are allowed.");
+  }
+  if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+    throw new Error("Image must be between 1 byte and 5 MB.");
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const storagePath = `${productId}/${crypto.randomUUID()}.${ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .upload(storagePath, file, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(`Image upload failed: ${uploadError.message}`);
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath);
+
+  const { count } = await supabase
+    .from("product_images")
+    .select("id", { count: "exact", head: true })
+    .eq("product_id", productId);
+
+  const existingCount = count ?? 0;
+
+  const { data, error: insertError } = await supabase
+    .from("product_images")
+    .insert({
+      product_id: productId,
+      storage_path: storagePath,
+      public_url: publicUrl,
+      alt_text: altText?.trim() || null,
+      sort_order: existingCount,
+      is_primary: existingCount === 0,
+    })
+    .select("*")
+    .single();
+
+  if (insertError || !data) {
+    await supabase.storage.from(STORAGE_BUCKET).remove([storagePath]);
+    throw new Error(insertError?.message ?? "Failed to save product image record.");
+  }
+
+  return data;
+}
+
+export async function setPrimaryProductImage(
+  productId: string,
+  imageId: string
+): Promise<void> {
+  await requireAdmin();
+  const supabase = await createServerSupabaseClient();
+
+  const { error: clearErr } = await supabase
+    .from("product_images")
+    .update({ is_primary: false })
+    .eq("product_id", productId);
+
+  if (clearErr) throw new Error(clearErr.message);
+
+  const { error: setErr } = await supabase
+    .from("product_images")
+    .update({ is_primary: true })
+    .eq("id", imageId)
+    .eq("product_id", productId);
+
+  if (setErr) throw new Error(setErr.message);
+}
+
+export async function deleteProductImage(imageId: string): Promise<void> {
+  await requireAdmin();
+  const supabase = await createServerSupabaseClient();
+
+  const { data: img, error: fetchErr } = await supabase
+    .from("product_images")
+    .select("id, product_id, storage_path, is_primary")
+    .eq("id", imageId)
+    .single();
+
+  if (fetchErr || !img) {
+    throw new Error("Image not found.");
+  }
+
+  const { error: delErr } = await supabase
+    .from("product_images")
+    .delete()
+    .eq("id", imageId);
+
+  if (delErr) throw new Error(delErr.message);
+
+  await supabase.storage.from(STORAGE_BUCKET).remove([img.storage_path]);
+
+  if (img.is_primary) {
+    const { data: nextImg } = await supabase
+      .from("product_images")
+      .select("id")
+      .eq("product_id", img.product_id)
+      .order("sort_order", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (nextImg) {
+      await supabase
+        .from("product_images")
+        .update({ is_primary: true })
+        .eq("id", nextImg.id);
+    }
+  }
 }

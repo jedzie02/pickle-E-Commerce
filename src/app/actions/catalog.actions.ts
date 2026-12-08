@@ -7,12 +7,19 @@ import {
   updateCategory,
 } from "@/lib/services/category.service";
 import {
+  addProductImage,
   createProduct,
+  deleteProductImage,
+  setPrimaryProductImage,
+  toggleVariantActive,
   updateProduct,
+  upsertVariant,
 } from "@/lib/services/product.service";
 import {
   categoryInputSchema,
+  parseVariantOptionsInput,
   productInputSchema,
+  variantInputSchema,
 } from "@/lib/validators/catalog.validator";
 
 export interface CatalogActionState {
@@ -131,4 +138,109 @@ export async function updateProductAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/products");
   return { successMessage: "Product updated successfully." };
+}
+
+export async function upsertVariantAction(
+  productId: string,
+  _prevState: CatalogActionState,
+  formData: FormData
+): Promise<CatalogActionState> {
+  const rawId = String(formData.get("variantId") ?? "").trim();
+  const options = parseVariantOptionsInput({
+    grip_size: String(formData.get("gripSize") ?? ""),
+    size: String(formData.get("size") ?? ""),
+    color: String(formData.get("color") ?? ""),
+  });
+
+  const parsed = variantInputSchema.safeParse({
+    id: rawId || undefined,
+    sku: formData.get("sku"),
+    title: formData.get("title"),
+    pricePesos: formData.get("pricePesos"),
+    stockQuantity: formData.get("stockQuantity") ?? 0,
+    lowStockThreshold: formData.get("lowStockThreshold") ?? 5,
+    options,
+    isActive: formData.get("isActive") === "on",
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid variation details.",
+    };
+  }
+
+  try {
+    await upsertVariant(productId, parsed.data);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Failed to save variation.",
+    };
+  }
+
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/admin/products");
+  revalidatePath("/products");
+  return { successMessage: "Variation saved." };
+}
+
+export async function toggleVariantActiveAction(
+  productId: string,
+  formData: FormData
+): Promise<void> {
+  const variantId = String(formData.get("variantId") ?? "");
+  const nextActive = formData.get("nextActive") === "true";
+  if (!variantId) return;
+
+  await toggleVariantActive(variantId, nextActive);
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/products");
+}
+
+export async function uploadProductImageAction(
+  productId: string,
+  _prevState: CatalogActionState,
+  formData: FormData
+): Promise<CatalogActionState> {
+  const file = formData.get("file");
+  const altText = String(formData.get("altText") ?? "");
+
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Please select a JPEG, PNG, or WebP image to upload." };
+  }
+
+  try {
+    await addProductImage(productId, file, altText);
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Failed to upload image.",
+    };
+  }
+
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/products");
+  return { successMessage: "Image uploaded." };
+}
+
+export async function setPrimaryImageAction(
+  productId: string,
+  formData: FormData
+): Promise<void> {
+  const imageId = String(formData.get("imageId") ?? "");
+  if (!imageId) return;
+
+  await setPrimaryProductImage(productId, imageId);
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/products");
+}
+
+export async function deleteProductImageAction(
+  productId: string,
+  formData: FormData
+): Promise<void> {
+  const imageId = String(formData.get("imageId") ?? "");
+  if (!imageId) return;
+
+  await deleteProductImage(imageId);
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/products");
 }
