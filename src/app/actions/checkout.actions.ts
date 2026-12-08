@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { requireCustomer } from "@/lib/services/auth.service";
 import { createPendingOrder } from "@/lib/services/order.service";
+import { createCheckoutSession } from "@/lib/services/payment.service";
 import { saveShippingAddress } from "@/lib/services/shipping.service";
 import {
   checkoutSubmitSchema,
@@ -20,9 +22,11 @@ export async function placeOrderAction(
   payload: CheckoutSubmitInput
 ): Promise<PlaceOrderResult> {
   let userId = "";
+  let email = "";
   try {
     const customer = await requireCustomer();
     userId = customer.userId;
+    email = customer.email;
   } catch (err) {
     return {
       error:
@@ -39,6 +43,8 @@ export async function placeOrderAction(
     };
   }
 
+  let createdOrderId: string | null = null;
+
   try {
     if (parsed.data.saveAddress) {
       await saveShippingAddress(userId, parsed.data.shippingAddress);
@@ -49,6 +55,9 @@ export async function placeOrderAction(
       shippingAddress: parsed.data.shippingAddress,
       customerNotes: parsed.data.customerNotes,
     });
+    createdOrderId = order.id;
+
+    const session = await createCheckoutSession(order, email);
 
     revalidatePath("/account/orders");
     revalidatePath("/admin/orders");
@@ -57,11 +66,26 @@ export async function placeOrderAction(
     return {
       orderId: order.id,
       orderNumber: order.order_number,
+      checkoutUrl: session.checkoutUrl,
     };
   } catch (err) {
+    // Release stock reservation immediately if Stripe Checkout Session creation failed
+    if (createdOrderId) {
+      try {
+        const adminSupabase = createAdminSupabaseClient();
+        await adminSupabase.rpc("release_order_reservation", {
+          p_order_id: createdOrderId,
+          p_new_payment_status: "failed",
+          p_reason: "Stripe Checkout Session creation failed",
+        });
+      } catch {
+        // Fallback expiry sweep in Phase 10/13 also protects reserved stock
+      }
+    }
+
     return {
       error:
-        err instanceof Error ? err.message : "Unable to create your order.",
+        err instanceof Error ? err.message : "Unable to start payment session.",
     };
   }
 }
