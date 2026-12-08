@@ -1,3 +1,4 @@
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/services/auth.service";
 import type { StockAdjustmentInput } from "@/lib/validators/inventory.validator";
@@ -210,4 +211,42 @@ export async function listInventoryLedger(
     variant_title: row.product_variants?.title ?? "",
     product_name: row.product_variants?.products?.name ?? "Unknown Product",
   }));
+}
+
+/**
+ * Releases stock held by unpaid pending orders whose 30-minute reservation has elapsed.
+ * Safe to invoke opportunistically before stock checks or via scheduled jobs.
+ */
+export async function releaseExpiredReservations(): Promise<number> {
+  const adminSupabase = createAdminSupabaseClient();
+  const nowIso = new Date().toISOString();
+
+  const { data: expiredOrders, error } = await adminSupabase
+    .from("orders")
+    .select("id")
+    .eq("order_status", "pending")
+    .eq("payment_status", "unpaid")
+    .lt("reserved_until", nowIso)
+    .limit(25);
+
+  if (error || !expiredOrders || expiredOrders.length === 0) {
+    return 0;
+  }
+
+  let releasedCount = 0;
+  for (const ord of expiredOrders) {
+    const { data: released } = await adminSupabase.rpc(
+      "release_order_reservation",
+      {
+        p_order_id: ord.id,
+        p_new_payment_status: "expired",
+        p_reason: "Reservation expired after 30 minutes",
+      }
+    );
+    if (released) {
+      releasedCount += 1;
+    }
+  }
+
+  return releasedCount;
 }

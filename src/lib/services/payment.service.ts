@@ -5,6 +5,32 @@ import type { OrderWithItems } from "@/types/domain.types";
 
 const THIRTY_MINUTES_SECONDS = 30 * 60;
 
+export class WebhookSignatureError extends Error {
+  constructor(message = "Invalid Stripe webhook signature") {
+    super(message);
+    this.name = "WebhookSignatureError";
+  }
+}
+
+export interface WebhookDbDeps {
+  confirmPayment: (
+    orderId: string,
+    eventId: string,
+    paymentIntentId: string | null,
+    paymentMethodType?: string
+  ) => Promise<boolean>;
+  releaseReservation: (
+    orderId: string,
+    newPaymentStatus: "expired" | "failed",
+    reason: string
+  ) => Promise<boolean>;
+  markRefund: (
+    paymentIntentId: string,
+    eventId: string,
+    refundStatus: "refunded" | "partially_refunded"
+  ) => Promise<boolean>;
+}
+
 export function computeCheckoutExpiryUnixSeconds(
   nowMs: number = Date.now()
 ): number {
@@ -95,4 +121,175 @@ export async function createCheckoutSession(
     sessionId: session.id,
     checkoutUrl: session.url,
   };
+}
+
+function defaultWebhookDeps(): WebhookDbDeps {
+  const adminSupabase = createAdminSupabaseClient();
+
+  return {
+    async confirmPayment(orderId, eventId, paymentIntentId, paymentMethodType) {
+      const { data, error } = await adminSupabase.rpc("confirm_order_payment", {
+        p_order_id: orderId,
+        p_webhook_event_id: eventId,
+        p_payment_intent_id: paymentIntentId ?? "",
+        p_payment_method_type: paymentMethodType,
+      });
+      if (error) {
+        throw new Error(`confirm_order_payment failed: ${error.message}`);
+      }
+      return Boolean(data);
+    },
+
+    async releaseReservation(orderId, newPaymentStatus, reason) {
+      const { data, error } = await adminSupabase.rpc(
+        "release_order_reservation",
+        {
+          p_order_id: orderId,
+          p_new_payment_status: newPaymentStatus,
+          p_reason: reason,
+        }
+      );
+      if (error) {
+        throw new Error(`release_order_reservation failed: ${error.message}`);
+      }
+      return Boolean(data);
+    },
+
+    async markRefund(paymentIntentId, eventId, refundStatus) {
+      const { data: existing } = await adminSupabase
+        .from("payments")
+        .select("id, order_id, last_webhook_event_id")
+        .eq("provider_payment_intent_id", paymentIntentId)
+        .maybeSingle();
+
+      if (!existing || existing.last_webhook_event_id === eventId) {
+        return false;
+      }
+
+      const { error: payErr } = await adminSupabase
+        .from("payments")
+        .update({
+          status: refundStatus,
+          last_webhook_event_id: eventId,
+        })
+        .eq("id", existing.id);
+
+      if (payErr) throw new Error(payErr.message);
+
+      const { error: ordErr } = await adminSupabase
+        .from("orders")
+        .update({ payment_status: refundStatus })
+        .eq("id", existing.order_id);
+
+      if (ordErr) throw new Error(ordErr.message);
+
+      return true;
+    },
+  };
+}
+
+export function verifyStripeWebhookEvent(
+  rawBody: string,
+  signature: string
+): Stripe.Event {
+  if (!signature) {
+    throw new WebhookSignatureError("Missing Stripe-Signature header.");
+  }
+
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!webhookSecret || webhookSecret === "whsec_your_webhook_secret") {
+    throw new Error("Missing STRIPE_WEBHOOK_SECRET in environment variables.");
+  }
+
+  const stripe = getStripeClient();
+  try {
+    return stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+  } catch (err) {
+    throw new WebhookSignatureError(
+      err instanceof Error ? err.message : "Invalid Stripe webhook signature."
+    );
+  }
+}
+
+export async function processStripeEvent(
+  event: Stripe.Event,
+  deps: WebhookDbDeps = defaultWebhookDeps()
+): Promise<{ received: boolean; eventId: string; duplicate: boolean }> {
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const orderId = session.metadata?.order_id;
+      if (!orderId) {
+        return { received: true, eventId: event.id, duplicate: false };
+      }
+
+      const paymentIntentId =
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id ?? null;
+
+      const applied = await deps.confirmPayment(
+        orderId,
+        event.id,
+        paymentIntentId,
+        session.payment_method_types?.[0]
+      );
+      return { received: true, eventId: event.id, duplicate: !applied };
+    }
+
+    case "checkout.session.expired": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const orderId = session.metadata?.order_id;
+      if (orderId) {
+        await deps.releaseReservation(
+          orderId,
+          "expired",
+          "Stripe checkout session expired"
+        );
+      }
+      return { received: true, eventId: event.id, duplicate: false };
+    }
+
+    case "payment_intent.payment_failed": {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const orderId = pi.metadata?.order_id;
+      if (orderId) {
+        await deps.releaseReservation(
+          orderId,
+          "failed",
+          pi.last_payment_error?.message ?? "Stripe payment failed"
+        );
+      }
+      return { received: true, eventId: event.id, duplicate: false };
+    }
+
+    case "charge.refunded": {
+      const charge = event.data.object as Stripe.Charge;
+      const piId =
+        typeof charge.payment_intent === "string"
+          ? charge.payment_intent
+          : charge.payment_intent?.id;
+
+      if (piId) {
+        const refundStatus =
+          charge.amount_refunded >= charge.amount
+            ? "refunded"
+            : "partially_refunded";
+        const applied = await deps.markRefund(piId, event.id, refundStatus);
+        return { received: true, eventId: event.id, duplicate: !applied };
+      }
+      return { received: true, eventId: event.id, duplicate: false };
+    }
+
+    default:
+      return { received: true, eventId: event.id, duplicate: false };
+  }
+}
+
+export async function handleStripeWebhookEvent(
+  rawBody: string,
+  signature: string
+): Promise<{ received: boolean; eventId: string; duplicate: boolean }> {
+  const event = verifyStripeWebhookEvent(rawBody, signature);
+  return processStripeEvent(event);
 }
