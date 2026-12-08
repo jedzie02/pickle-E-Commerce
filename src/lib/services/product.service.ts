@@ -1,10 +1,12 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/services/auth.service";
+import { getAvailableStock } from "@/lib/services/inventory.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { slugify } from "@/lib/utils/slug";
 import type { ProductInput, VariantInput } from "@/lib/validators/catalog.validator";
 import type {
   Product,
+  ProductFilterInput,
   ProductImage,
   ProductVariant,
 } from "@/types/domain.types";
@@ -20,6 +22,69 @@ export interface ProductAdminDetail {
   product: Product;
   variants: ProductVariant[];
   images: ProductImage[];
+}
+
+export interface StorefrontProductCard {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string | null;
+  categoryName: string;
+  categorySlug: string;
+  displayPriceCentavos: number;
+  primaryImageUrl: string | null;
+  totalAvailableStock: number;
+  isFeatured: boolean;
+}
+
+export interface StorefrontProductDetail {
+  product: Product;
+  categoryName: string;
+  categorySlug: string;
+  images: ProductImage[];
+  variants: ProductVariant[];
+}
+
+const VALID_SORTS = new Set(["newest", "price_asc", "price_desc"]);
+
+export function normalizeProductFilters(raw: {
+  q?: string;
+  category?: string;
+  sort?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  inStock?: string;
+}): ProductFilterInput {
+  const sort = raw.sort && VALID_SORTS.has(raw.sort)
+    ? (raw.sort as ProductFilterInput["sort"])
+    : "newest";
+
+  const minNum = raw.minPrice ? Number(raw.minPrice) : Number.NaN;
+  const maxNum = raw.maxPrice ? Number(raw.maxPrice) : Number.NaN;
+
+  return {
+    query: raw.q?.trim() || undefined,
+    categorySlug: raw.category?.trim() || undefined,
+    sort,
+    minPriceCentavos:
+      Number.isFinite(minNum) && minNum >= 0 ? pesosToCentavos(minNum) : undefined,
+    maxPriceCentavos:
+      Number.isFinite(maxNum) && maxNum >= 0 ? pesosToCentavos(maxNum) : undefined,
+    inStockOnly: raw.inStock === "true",
+  };
+}
+
+export function getStockBadgeInfo(
+  availableStock: number,
+  lowStockThreshold: number
+): { label: string; tone: "out" | "low" | "ok" } {
+  if (availableStock <= 0) {
+    return { label: "Out of stock", tone: "out" };
+  }
+  if (availableStock <= lowStockThreshold) {
+    return { label: `Only ${availableStock} left`, tone: "low" };
+  }
+  return { label: "In stock", tone: "ok" };
 }
 
 /**
@@ -470,4 +535,163 @@ export async function deleteProductImage(imageId: string): Promise<void> {
         .eq("id", nextImg.id);
     }
   }
+}
+
+export async function listStorefrontProducts(
+  filters: ProductFilterInput = {}
+): Promise<StorefrontProductCard[]> {
+  const supabase = await createServerSupabaseClient();
+
+  let query = supabase
+    .from("products")
+    .select(
+      `
+      id,
+      name,
+      slug,
+      brand,
+      base_price_centavos,
+      is_featured,
+      created_at,
+      categories!inner(name, slug, is_active),
+      product_images(public_url, is_primary, sort_order),
+      product_variants(price_centavos, stock_quantity, reserved_quantity, is_active)
+    `
+    )
+    .eq("is_active", true)
+    .eq("categories.is_active", true);
+
+  if (filters.categorySlug) {
+    query = query.eq("categories.slug", filters.categorySlug);
+  }
+
+  if (filters.query) {
+    const safeTerm = filters.query.replace(/[,()%]/g, " ").trim();
+    if (safeTerm) {
+      query = query.or(`name.ilike.%${safeTerm}%,brand.ilike.%${safeTerm}%`);
+    }
+  }
+
+  if (filters.minPriceCentavos !== undefined) {
+    query = query.gte("base_price_centavos", filters.minPriceCentavos);
+  }
+
+  if (filters.maxPriceCentavos !== undefined) {
+    query = query.lte("base_price_centavos", filters.maxPriceCentavos);
+  }
+
+  if (filters.sort === "price_asc") {
+    query = query.order("base_price_centavos", { ascending: true });
+  } else if (filters.sort === "price_desc") {
+    query = query.order("base_price_centavos", { ascending: false });
+  } else {
+    query = query.order("created_at", { ascending: false });
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw new Error(`Failed to load storefront products: ${error.message}`);
+  }
+
+  const cards = (data ?? []).map((row) => {
+    const activeVariants = (row.product_variants ?? []).filter((v) => v.is_active);
+    const totalAvailable = activeVariants.reduce(
+      (sum, v) => sum + getAvailableStock(v),
+      0
+    );
+    const minVariantPrice =
+      activeVariants.length > 0
+        ? Math.min(...activeVariants.map((v) => v.price_centavos))
+        : row.base_price_centavos;
+
+    const sortedImages = [...(row.product_images ?? [])].sort((a, b) => {
+      if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
+      return a.sort_order - b.sort_order;
+    });
+
+    return {
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      brand: row.brand,
+      categoryName: row.categories?.name ?? "Gear",
+      categorySlug: row.categories?.slug ?? "",
+      displayPriceCentavos: minVariantPrice,
+      primaryImageUrl: sortedImages[0]?.public_url ?? null,
+      totalAvailableStock: totalAvailable,
+      isFeatured: row.is_featured,
+    };
+  });
+
+  if (filters.inStockOnly) {
+    return cards.filter((c) => c.totalAvailableStock > 0);
+  }
+
+  return cards;
+}
+
+export async function getProductBySlug(
+  slug: string
+): Promise<StorefrontProductDetail | null> {
+  const supabase = await createServerSupabaseClient();
+
+  const { data: product, error } = await supabase
+    .from("products")
+    .select(
+      `
+      *,
+      categories!inner(name, slug, is_active)
+    `
+    )
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .eq("categories.is_active", true)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to load product: ${error.message}`);
+  }
+  if (!product) {
+    return null;
+  }
+
+  const [{ data: images, error: imgErr }, { data: variants, error: varErr }] =
+    await Promise.all([
+      supabase
+        .from("product_images")
+        .select("*")
+        .eq("product_id", product.id)
+        .order("is_primary", { ascending: false })
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("product_variants")
+        .select("*")
+        .eq("product_id", product.id)
+        .eq("is_active", true)
+        .order("is_default", { ascending: false })
+        .order("price_centavos", { ascending: true }),
+    ]);
+
+  if (imgErr) throw new Error(imgErr.message);
+  if (varErr) throw new Error(varErr.message);
+
+  return {
+    product: {
+      id: product.id,
+      category_id: product.category_id,
+      name: product.name,
+      slug: product.slug,
+      brand: product.brand,
+      description: product.description,
+      base_price_centavos: product.base_price_centavos,
+      is_active: product.is_active,
+      is_featured: product.is_featured,
+      created_at: product.created_at,
+      updated_at: product.updated_at,
+    },
+    categoryName: product.categories?.name ?? "Gear",
+    categorySlug: product.categories?.slug ?? "",
+    images: images ?? [],
+    variants: (variants ?? []).map(normalizeVariantRow),
+  };
 }
