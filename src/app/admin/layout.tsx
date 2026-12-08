@@ -48,6 +48,12 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
               <Link href="/admin/orders" className="hover:text-neutral-900">
                 Orders
               </Link>
+              <Link href="/admin/customers" className="hover:text-neutral-900">
+                Customers
+              </Link>
+              <Link href="/admin/reports" className="hover:text-neutral-900">
+                Reports
+              </Link>
             </nav>
           </div>
           <div className="flex items-center gap-3">

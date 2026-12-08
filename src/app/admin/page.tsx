@@ -1,23 +1,99 @@
+import Link from "next/link";
+import { getDashboardMetrics } from "@/lib/services/dashboard.service";
+import { listAdminOrders } from "@/lib/services/order.service";
+import { formatPhp } from "@/lib/utils/currency";
+import { KpiCards } from "@/components/admin/KpiCards";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+  const [metrics, recentOrders] = await Promise.all([
+    getDashboardMetrics(),
+    listAdminOrders({ view: "all" }),
+  ]);
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-neutral-900">
-          Admin Dashboard
-        </h1>
-        <p className="text-sm text-neutral-600">
-          Server-verified admin session active. Catalog, inventory, orders, and sales analytics will plug in here across Phases 3–12.
-        </p>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-neutral-900">
+            Store Overview
+          </h1>
+          <p className="text-sm text-neutral-600">
+            Real-time snapshot of verified revenue, fulfillment queue, and inventory health.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/admin/products/new">
+            <Button size="sm">Add Product</Button>
+          </Link>
+          <Link href="/admin/reports">
+            <Button variant="outline" size="sm">
+              Sales Reports
+            </Button>
+          </Link>
+        </div>
       </div>
 
+      <KpiCards metrics={metrics} />
+
       <Card>
-        <CardHeader>
-          <CardTitle>Phase 2 Role Protection Active</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Recent Orders</CardTitle>
+          <Link
+            href="/admin/orders"
+            className="text-sm font-medium text-emerald-700 hover:underline"
+          >
+            View all orders
+          </Link>
         </CardHeader>
-        <CardContent className="text-sm text-neutral-600">
-          Only authenticated users whose <code>profiles.role</code> equals <code>admin</code> can view this page.
+        <CardContent>
+          {recentOrders.length === 0 ? (
+            <p className="text-sm text-neutral-500">No orders placed yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-neutral-200 text-xs uppercase text-neutral-500">
+                  <tr>
+                    <th className="py-2 pr-4">Order #</th>
+                    <th className="py-2 pr-4">Customer</th>
+                    <th className="py-2 pr-4">Order</th>
+                    <th className="py-2 pr-4">Payment</th>
+                    <th className="py-2 pr-4">Total</th>
+                    <th className="py-2 text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {recentOrders.slice(0, 8).map((ord) => (
+                    <tr key={ord.id}>
+                      <td className="py-2.5 pr-4 font-mono text-xs font-semibold">
+                        {ord.order_number}
+                      </td>
+                      <td className="py-2.5 pr-4 text-neutral-700">
+                        {ord.customer_name ?? ord.customer_email}
+                      </td>
+                      <td className="py-2.5 pr-4 capitalize">
+                        {ord.order_status}
+                      </td>
+                      <td className="py-2.5 pr-4 capitalize">
+                        {ord.payment_status}
+                      </td>
+                      <td className="py-2.5 pr-4 font-medium">
+                        {formatPhp(ord.total_centavos)}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <Link href={`/admin/orders/${ord.id}`}>
+                          <Button variant="outline" size="sm">
+                            Open
+                          </Button>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
