@@ -250,3 +250,17 @@ export async function releaseExpiredReservations(): Promise<number> {
 
   return releasedCount;
 }
+
+/**
+ * Opportunistic wrapper for storefront/checkout paths so a transient DB or env issue
+ * never blocks browsing while still clearing stale 30-minute reservations in normal operation.
+ */
+export async function safeReleaseExpiredReservations(
+  runner: () => Promise<number> = releaseExpiredReservations
+): Promise<number> {
+  try {
+    return await runner();
+  } catch {
+    return 0;
+  }
+}

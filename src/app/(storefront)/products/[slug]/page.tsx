@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { safeReleaseExpiredReservations } from "@/lib/services/inventory.service";
 import { getProductBySlug } from "@/lib/services/product.service";
 import { VariantSelector } from "@/components/storefront/VariantSelector";
 
@@ -10,6 +11,7 @@ async function ProductDetailContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  await safeReleaseExpiredReservations();
   const detail = await getProductBySlug(slug);
 
   if (!detail) {

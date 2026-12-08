@@ -2,6 +2,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ForbiddenError, requireAdmin } from "@/lib/services/auth.service";
 import { validateAndHydrateCart } from "@/lib/services/cart.service";
+import { safeReleaseExpiredReservations } from "@/lib/services/inventory.service";
 import { calculateShippingFeeCentavos } from "@/lib/services/shipping.service";
 import type {
   AdminOrderViewFilter,
@@ -117,6 +118,7 @@ export async function createPendingOrder(
   userId: string,
   input: CreateOrderInput
 ): Promise<OrderWithItems> {
+  await safeReleaseExpiredReservations();
   const validatedCart = await validateAndHydrateCart(input.items);
 
   if (!validatedCart.canCheckout || validatedCart.items.length === 0) {
