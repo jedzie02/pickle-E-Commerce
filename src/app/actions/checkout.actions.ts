@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { requireCustomer } from "@/lib/services/auth.service";
-import { createPendingOrder } from "@/lib/services/order.service";
+import {
+  cancelUnpaidCustomerOrder,
+  createPendingOrder,
+} from "@/lib/services/order.service";
 import { createCheckoutSession } from "@/lib/services/payment.service";
 import { saveShippingAddress } from "@/lib/services/shipping.service";
 import {
@@ -88,4 +92,19 @@ export async function placeOrderAction(
         err instanceof Error ? err.message : "Unable to start payment session.",
     };
   }
+}
+
+export async function cancelPendingOrderAction(formData: FormData): Promise<void> {
+  const customer = await requireCustomer();
+  const orderId = String(formData.get("orderId") ?? "").trim();
+
+  if (orderId) {
+    await cancelUnpaidCustomerOrder(customer.userId, orderId);
+    revalidatePath("/account/orders");
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/inventory");
+    revalidatePath("/cart");
+  }
+
+  redirect("/cart");
 }

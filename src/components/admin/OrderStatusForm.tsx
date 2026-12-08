@@ -39,7 +39,14 @@ export function OrderStatusForm({
   const [selectedStatus, setSelectedStatus] =
     useState<OrderStatus>(currentOrderStatus);
 
-  const allowedStatuses = STATUS_OPTIONS[currentOrderStatus];
+  const allowedStatuses = STATUS_OPTIONS[currentOrderStatus].filter(
+    (s) =>
+      !(
+        currentOrderStatus === "pending" &&
+        s === "processing" &&
+        currentPaymentStatus !== "paid"
+      )
+  );
   const isTerminal =
     currentOrderStatus === "delivered" || currentOrderStatus === "cancelled";
 

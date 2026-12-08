@@ -31,7 +31,7 @@ export function CheckoutForm({
   customerEmail: string;
 }) {
   const router = useRouter();
-  const { items, isHydrated, clearCart } = useCart();
+  const { items, isHydrated, acknowledgePriceChanges, clearCart } = useCart();
 
   const defaultAddr = savedAddresses.find((a) => a.is_default) ?? savedAddresses[0];
 
@@ -85,11 +85,23 @@ export function CheckoutForm({
   }, [items, isHydrated, cartKey]);
 
   const subtotal = validated?.subtotalCentavos ?? 0;
+  const hasPriceChanges = Boolean(
+    validated?.items.some((item) => item.priceChanged)
+  );
   const estimatedShipping = useMemo(
     () => estimateShippingCentavos(province, subtotal),
     [province, subtotal]
   );
   const estimatedTotal = subtotal + estimatedShipping;
+
+  function handleAcknowledgePrices() {
+    if (!validated) return;
+    const map: Record<string, number> = {};
+    for (const item of validated.items) {
+      map[item.variantId] = item.unitPriceCentavos;
+    }
+    acknowledgePriceChanges(map);
+  }
 
   function applySavedAddress(addr: ShippingAddress) {
     setRecipientName(addr.recipient_name);
@@ -133,13 +145,12 @@ export function CheckoutForm({
       return;
     }
 
-    clearCart();
-
     if (res.checkoutUrl) {
       window.location.href = res.checkoutUrl;
       return;
     }
 
+    clearCart();
     if (res.orderId) {
       router.push(`/account/orders/${res.orderId}`);
     }
@@ -326,6 +337,12 @@ export function CheckoutForm({
                   <p className="text-xs text-neutral-500">
                     {item.variantTitle} × {item.requestedQuantity}
                   </p>
+                  {item.priceChanged && item.previousPriceCentavos !== null ? (
+                    <p className="text-xs font-medium text-amber-700">
+                      Updated from {formatPhp(item.previousPriceCentavos)} to{" "}
+                      {formatPhp(item.unitPriceCentavos)}
+                    </p>
+                  ) : null}
                 </div>
                 <span className="font-medium text-neutral-900">
                   {formatPhp(item.lineTotalCentavos)}
@@ -351,6 +368,22 @@ export function CheckoutForm({
             </div>
           </div>
 
+          {hasPriceChanges ? (
+            <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p>
+                One or more item prices changed since you added them. Confirm the updated PHP total before paying.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleAcknowledgePrices}
+              >
+                Confirm Updated Prices
+              </Button>
+            </div>
+          ) : null}
+
           {!validated?.canCheckout ? (
             <p className="rounded-md bg-red-50 p-2.5 text-xs text-red-700">
               Your cart has stock or availability changes.{" "}
@@ -371,7 +404,7 @@ export function CheckoutForm({
             type="submit"
             size="lg"
             className="w-full"
-            disabled={submitting || !validated?.canCheckout}
+            disabled={submitting || !validated?.canCheckout || hasPriceChanges}
           >
             {submitting ? "Reserving Stock..." : "Place Order & Reserve Stock"}
           </Button>

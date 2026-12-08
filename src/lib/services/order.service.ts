@@ -1,7 +1,10 @@
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ForbiddenError, requireAdmin } from "@/lib/services/auth.service";
-import { validateAndHydrateCart } from "@/lib/services/cart.service";
+import {
+  hasUnacknowledgedPriceChange,
+  validateAndHydrateCart,
+} from "@/lib/services/cart.service";
 import { safeReleaseExpiredReservations } from "@/lib/services/inventory.service";
 import { calculateShippingFeeCentavos } from "@/lib/services/shipping.service";
 import type {
@@ -55,6 +58,21 @@ export function isValidOrderTransition(
 ): boolean {
   if (from === to) return true;
   return ALLOWED_TRANSITIONS[from].includes(to);
+}
+
+export function canFulfillOrTransitionOrder(
+  from: OrderStatus,
+  paymentStatus: PaymentStatus,
+  to: OrderStatus
+): boolean {
+  if (!isValidOrderTransition(from, to)) {
+    return false;
+  }
+  // Unpaid pending orders cannot move into fulfillment ("processing") before webhook confirmation
+  if (from === "pending" && to === "processing" && paymentStatus !== "paid") {
+    return false;
+  }
+  return true;
 }
 
 export function generateOrderNumber(): string {
@@ -126,6 +144,12 @@ export async function createPendingOrder(
     throw new Error(
       firstProblem?.message ??
         "Your cart contains unavailable or out-of-stock items."
+    );
+  }
+
+  if (hasUnacknowledgedPriceChange(validatedCart)) {
+    throw new Error(
+      "One or more item prices changed. Please review and confirm the updated total before placing your order."
     );
   }
 
@@ -351,9 +375,19 @@ export async function updateOrderStatus(
     throw new Error("Order not found.");
   }
 
-  if (!isValidOrderTransition(existing.order_status, input.orderStatus)) {
+  if (
+    !canFulfillOrTransitionOrder(
+      existing.order_status,
+      existing.payment_status,
+      input.orderStatus
+    )
+  ) {
     throw new Error(
-      `Cannot transition order from "${existing.order_status}" to "${input.orderStatus}".`
+      existing.order_status === "pending" &&
+        input.orderStatus === "processing" &&
+        existing.payment_status !== "paid"
+        ? "Unpaid orders cannot be moved to processing before payment confirmation."
+        : `Cannot transition order from "${existing.order_status}" to "${input.orderStatus}".`
     );
   }
 
@@ -403,30 +437,16 @@ export async function updateOrderStatus(
         existing.payment_status === "refunded" ||
         existing.payment_status === "partially_refunded")
     ) {
-      for (const item of existing.items) {
-        if (!item.variant_id) continue;
-        const { data: variant } = await adminSupabase
-          .from("product_variants")
-          .select("stock_quantity")
-          .eq("id", item.variant_id)
-          .single();
-
-        if (variant) {
-          await adminSupabase
-            .from("product_variants")
-            .update({ stock_quantity: variant.stock_quantity + item.quantity })
-            .eq("id", item.variant_id);
-
-          await adminSupabase.from("inventory_transactions").insert({
-            variant_id: item.variant_id,
-            order_id: orderId,
-            performed_by: adminUserId,
-            transaction_type: "refund_restock",
-            quantity_delta: item.quantity,
-            reserved_delta: 0,
-            reason: `Admin restock on cancelled order ${existing.order_number}`,
-          });
+      const { error: restockErr } = await adminSupabase.rpc(
+        "restock_cancelled_order_items",
+        {
+          p_order_id: orderId,
+          p_admin_user_id: adminUserId,
+          p_reason: `Admin restock on cancelled order ${existing.order_number}`,
         }
+      );
+      if (restockErr) {
+        throw new Error(`Order cancelled, but restock failed: ${restockErr.message}`);
       }
     }
   }
@@ -436,4 +456,26 @@ export async function updateOrderStatus(
     throw new Error("Order updated but could not be reloaded.");
   }
   return updated;
+}
+
+export async function cancelUnpaidCustomerOrder(
+  userId: string,
+  orderId: string
+): Promise<boolean> {
+  const order = await getCustomerOrderById(userId, orderId);
+  if (!order || order.order_status !== "pending" || order.payment_status !== "unpaid") {
+    return false;
+  }
+
+  const adminSupabase = createAdminSupabaseClient();
+  const { data, error } = await adminSupabase.rpc("release_order_reservation", {
+    p_order_id: orderId,
+    p_new_payment_status: "unpaid",
+    p_reason: "Customer cancelled unpaid checkout",
+  });
+
+  if (error) {
+    throw new Error(`Failed to release reservation: ${error.message}`);
+  }
+  return Boolean(data);
 }

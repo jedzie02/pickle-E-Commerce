@@ -26,6 +26,7 @@ interface CartContextValue {
     seenPriceCentavos?: number
   ) => void;
   updateQuantity: (variantId: string, quantity: number) => void;
+  acknowledgePriceChanges: (priceMap: Record<string, number>) => void;
   removeItem: (variantId: string) => void;
   clearCart: () => void;
 }
@@ -140,6 +141,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     writeStoredCart(prev.filter((i) => i.variantId !== variantId));
   }, []);
 
+  const acknowledgePriceChanges = useCallback(
+    (priceMap: Record<string, number>) => {
+      const prev = readStoredCartSnapshot();
+      const next = prev.map((item) =>
+        priceMap[item.variantId] !== undefined
+          ? { ...item, seenPriceCentavos: priceMap[item.variantId] }
+          : item
+      );
+      writeStoredCart(next);
+    },
+    []
+  );
+
   const clearCart = useCallback(() => {
     writeStoredCart(EMPTY_CART);
   }, []);
@@ -156,10 +170,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       isHydrated,
       addItem,
       updateQuantity,
+      acknowledgePriceChanges,
       removeItem,
       clearCart,
     }),
-    [items, totalQuantity, isHydrated, addItem, updateQuantity, removeItem, clearCart]
+    [
+      items,
+      totalQuantity,
+      isHydrated,
+      addItem,
+      updateQuantity,
+      acknowledgePriceChanges,
+      removeItem,
+      clearCart,
+    ]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 import { getCustomerOrderById } from "@/lib/services/order.service";
 import { formatPhp } from "@/lib/utils/currency";
+import { ClearCartOnSuccess } from "@/components/checkout/ClearCartOnSuccess";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -50,7 +51,9 @@ async function SuccessContent({
   const isPaid = order.payment_status === "paid";
 
   return (
-    <Card>
+    <>
+      <ClearCartOnSuccess />
+      <Card>
       <CardHeader>
         <CardTitle>
           {isPaid
@@ -85,6 +88,7 @@ async function SuccessContent({
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }
 

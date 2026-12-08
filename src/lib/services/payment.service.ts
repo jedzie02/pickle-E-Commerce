@@ -5,6 +5,29 @@ import type { OrderWithItems } from "@/types/domain.types";
 
 const THIRTY_MINUTES_SECONDS = 30 * 60;
 
+export function normalizePaymentIntentId(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : null;
+}
+
+export function applyRefundTransition(
+  currentStatus: string,
+  incomingRefundStatus: "refunded" | "partially_refunded",
+  processedEventIds: string[],
+  eventId: string
+): { shouldApply: boolean; nextStatus: string } {
+  if (processedEventIds.includes(eventId)) {
+    return { shouldApply: false, nextStatus: currentStatus };
+  }
+  if (
+    currentStatus === "refunded" &&
+    incomingRefundStatus === "partially_refunded"
+  ) {
+    return { shouldApply: false, nextStatus: currentStatus };
+  }
+  return { shouldApply: true, nextStatus: incomingRefundStatus };
+}
+
 export class WebhookSignatureError extends Error {
   constructor(message = "Invalid Stripe webhook signature") {
     super(message);
@@ -128,10 +151,11 @@ function defaultWebhookDeps(): WebhookDbDeps {
 
   return {
     async confirmPayment(orderId, eventId, paymentIntentId, paymentMethodType) {
+      const cleanPi = normalizePaymentIntentId(paymentIntentId);
       const { data, error } = await adminSupabase.rpc("confirm_order_payment", {
         p_order_id: orderId,
         p_webhook_event_id: eventId,
-        p_payment_intent_id: paymentIntentId ?? "",
+        p_payment_intent_id: cleanPi ?? undefined,
         p_payment_method_type: paymentMethodType,
       });
       if (error) {
@@ -158,7 +182,7 @@ function defaultWebhookDeps(): WebhookDbDeps {
     async markRefund(paymentIntentId, eventId, refundStatus) {
       const { data: existing } = await adminSupabase
         .from("payments")
-        .select("id, order_id, last_webhook_event_id")
+        .select("id, order_id, status, last_webhook_event_id, processed_event_ids")
         .eq("provider_payment_intent_id", paymentIntentId)
         .maybeSingle();
 
@@ -166,11 +190,25 @@ function defaultWebhookDeps(): WebhookDbDeps {
         return false;
       }
 
+      const processed = existing.processed_event_ids ?? [];
+      const transition = applyRefundTransition(
+        existing.status,
+        refundStatus,
+        processed,
+        eventId
+      );
+      if (!transition.shouldApply) {
+        return false;
+      }
+
+      const nextProcessed = [...processed, eventId];
+
       const { error: payErr } = await adminSupabase
         .from("payments")
         .update({
-          status: refundStatus,
+          status: transition.nextStatus,
           last_webhook_event_id: eventId,
+          processed_event_ids: nextProcessed,
         })
         .eq("id", existing.id);
 
@@ -178,7 +216,7 @@ function defaultWebhookDeps(): WebhookDbDeps {
 
       const { error: ordErr } = await adminSupabase
         .from("orders")
-        .update({ payment_status: refundStatus })
+        .update({ payment_status: transition.nextStatus })
         .eq("id", existing.order_id);
 
       if (ordErr) throw new Error(ordErr.message);

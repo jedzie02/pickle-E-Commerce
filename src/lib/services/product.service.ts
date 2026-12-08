@@ -1,6 +1,9 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/services/auth.service";
-import { getAvailableStock } from "@/lib/services/inventory.service";
+import {
+  getAvailableStock,
+  safeReleaseExpiredReservations,
+} from "@/lib/services/inventory.service";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { slugify } from "@/lib/utils/slug";
 import type { ProductInput, VariantInput } from "@/lib/validators/catalog.validator";
@@ -326,18 +329,25 @@ function normalizeVariantRow(row: {
   };
 }
 
+export function computeVariantStockDelta(
+  previousStock: number,
+  nextStock: number
+): number {
+  return nextStock - previousStock;
+}
+
 export async function upsertVariant(
   productId: string,
   input: VariantInput
 ): Promise<ProductVariant> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = await createServerSupabaseClient();
   const priceCentavos = pesosToCentavos(input.pricePesos);
 
   if (input.id) {
     const { data: existing, error: fetchErr } = await supabase
       .from("product_variants")
-      .select("id, reserved_quantity")
+      .select("id, stock_quantity, reserved_quantity")
       .eq("id", input.id)
       .eq("product_id", productId)
       .single();
@@ -370,6 +380,23 @@ export async function upsertVariant(
     if (error || !data) {
       throw new Error(error?.message ?? "Failed to update variant.");
     }
+
+    const delta = computeVariantStockDelta(
+      existing.stock_quantity,
+      input.stockQuantity
+    );
+    if (delta !== 0) {
+      await supabase.from("inventory_transactions").insert({
+        variant_id: data.id,
+        order_id: null,
+        performed_by: admin.userId,
+        transaction_type: delta > 0 ? "manual_restock" : "manual_adjust",
+        quantity_delta: delta,
+        reserved_delta: 0,
+        reason: `Variant edit stock update (${data.sku})`,
+      });
+    }
+
     return normalizeVariantRow(data);
   }
 
@@ -393,6 +420,20 @@ export async function upsertVariant(
   if (error || !data) {
     throw new Error(error?.message ?? "Failed to create variant.");
   }
+
+  const initialDelta = computeVariantStockDelta(0, input.stockQuantity);
+  if (initialDelta > 0) {
+    await supabase.from("inventory_transactions").insert({
+      variant_id: data.id,
+      order_id: null,
+      performed_by: admin.userId,
+      transaction_type: "manual_restock",
+      quantity_delta: initialDelta,
+      reserved_delta: 0,
+      reason: `Initial stock on variant creation (${data.sku})`,
+    });
+  }
+
   return normalizeVariantRow(data);
 }
 
@@ -541,6 +582,7 @@ export async function listStorefrontProducts(
   filters: ProductFilterInput = {}
 ): Promise<StorefrontProductCard[]> {
   const supabase = await createServerSupabaseClient();
+  await safeReleaseExpiredReservations();
 
   let query = supabase
     .from("products")

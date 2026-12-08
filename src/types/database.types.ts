@@ -262,6 +262,7 @@ export type Database = {
           last_webhook_event_id: string | null
           order_id: string
           payment_method_type: string | null
+          processed_event_ids: string[]
           provider: string
           provider_payment_intent_id: string | null
           provider_session_id: string | null
@@ -278,6 +279,7 @@ export type Database = {
           last_webhook_event_id?: string | null
           order_id: string
           payment_method_type?: string | null
+          processed_event_ids?: string[]
           provider?: string
           provider_payment_intent_id?: string | null
           provider_session_id?: string | null
@@ -293,6 +295,7 @@ export type Database = {
           last_webhook_event_id?: string | null
           order_id?: string
           payment_method_type?: string | null
+          processed_event_ids?: string[]
           provider?: string
           provider_payment_intent_id?: string | null
           provider_session_id?: string | null
@@ -556,7 +559,7 @@ export type Database = {
       confirm_order_payment: {
         Args: {
           p_order_id: string
-          p_payment_intent_id: string
+          p_payment_intent_id?: string
           p_payment_method_type?: string
           p_webhook_event_id: string
         }
@@ -580,6 +583,10 @@ export type Database = {
           p_reason?: string
         }
         Returns: boolean
+      }
+      restock_cancelled_order_items: {
+        Args: { p_admin_user_id: string; p_order_id: string; p_reason?: string }
+        Returns: number
       }
     }
     Enums: {

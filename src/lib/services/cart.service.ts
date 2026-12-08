@@ -1,5 +1,8 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAvailableStock } from "@/lib/services/inventory.service";
+import {
+  getAvailableStock,
+  safeReleaseExpiredReservations,
+} from "@/lib/services/inventory.service";
 import type { CartHydrateLine } from "@/lib/validators/cart.validator";
 
 export interface LiveVariantSnapshot {
@@ -167,6 +170,12 @@ export function evaluateCartItem(
   };
 }
 
+export function hasUnacknowledgedPriceChange(
+  cart: CartValidationResult
+): boolean {
+  return cart.items.some((item) => item.priceChanged);
+}
+
 /**
  * Fetches fresh product, category, image, and variant stock/prices from Supabase
  * and validates every cart item on the server.
@@ -174,6 +183,7 @@ export function evaluateCartItem(
 export async function validateAndHydrateCart(
   rawItems: CartHydrateLine[]
 ): Promise<CartValidationResult> {
+  await safeReleaseExpiredReservations();
   const merged = mergeCartLineInputs(rawItems);
   if (merged.length === 0) {
     return {

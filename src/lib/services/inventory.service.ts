@@ -218,6 +218,13 @@ export async function listInventoryLedger(
  * Safe to invoke opportunistically before stock checks or via scheduled jobs.
  */
 export async function releaseExpiredReservations(): Promise<number> {
+  if (
+    !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY === "your-supabase-service-role-key"
+  ) {
+    return 0;
+  }
+
   const adminSupabase = createAdminSupabaseClient();
   const nowIso = new Date().toISOString();
 
