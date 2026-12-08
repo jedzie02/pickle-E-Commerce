@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { listAdminOrders } from "@/lib/services/order.service";
 import type { AdminOrderViewFilter } from "@/lib/validators/order.validator";
 import { OrdersTable } from "@/components/admin/OrdersTable";
@@ -16,6 +17,7 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<{ view?: string; q?: string }>;
 }) {
+  await io();
   const params = await searchParams;
   const view: AdminOrderViewFilter =
     params.view && VALID_VIEWS.has(params.view as AdminOrderViewFilter)

@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { getDashboardMetrics } from "@/lib/services/dashboard.service";
 import { listAdminOrders } from "@/lib/services/order.service";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function AdminDashboardPage() {
+  await io();
   const [metrics, recentOrders] = await Promise.all([
     getDashboardMetrics(),
     listAdminOrders({ view: "all" }),

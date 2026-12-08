@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { listCategories } from "@/lib/services/category.service";
 import { listStorefrontProducts } from "@/lib/services/product.service";
@@ -6,6 +7,7 @@ import { ProductCard } from "@/components/storefront/ProductCard";
 import { Button } from "@/components/ui/button";
 
 async function HomeCatalogSection() {
+  await io();
   const [categories, allProducts] = await Promise.all([
     listCategories({ activeOnly: true }),
     listStorefrontProducts(),

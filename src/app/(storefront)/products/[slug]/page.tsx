@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { safeReleaseExpiredReservations } from "@/lib/services/inventory.service";
@@ -10,6 +11,7 @@ async function ProductDetailContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await io();
   const { slug } = await params;
   await safeReleaseExpiredReservations();
   const detail = await getProductBySlug(slug);

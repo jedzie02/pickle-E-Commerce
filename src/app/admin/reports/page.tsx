@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { getSalesReport } from "@/lib/services/dashboard.service";
 import { SalesReportTable } from "@/components/admin/SalesReportTable";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ export default async function AdminReportsPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
+  await io();
   const params = await searchParams;
 
   const today = new Date();

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { listCategories } from "@/lib/services/category.service";
 import {
   listStorefrontProducts,
@@ -19,6 +20,7 @@ async function ProductsCatalog({
     inStock?: string;
   }>;
 }) {
+  await io();
   const raw = await searchParams;
   const filters = normalizeProductFilters(raw);
   const [categories, products] = await Promise.all([
