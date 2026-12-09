@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import { listAdminOrders } from "@/lib/services/order.service";
 import type { AdminOrderViewFilter } from "@/lib/validators/order.validator";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { OrdersTable } from "@/components/admin/OrdersTable";
 
 const VALID_VIEWS = new Set<AdminOrderViewFilter>([
@@ -12,7 +14,7 @@ const VALID_VIEWS = new Set<AdminOrderViewFilter>([
   "refunded",
 ]);
 
-export default async function AdminOrdersPage({
+async function AdminOrdersContent({
   searchParams,
 }: {
   searchParams: Promise<{ view?: string; q?: string }>;
@@ -40,5 +42,17 @@ export default async function AdminOrdersPage({
 
       <OrdersTable orders={orders} activeView={view} query={query} />
     </div>
+  );
+}
+
+export default function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; q?: string }>;
+}) {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminOrdersContent searchParams={searchParams} />
+    </Suspense>
   );
 }

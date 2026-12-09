@@ -1,13 +1,15 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminOrderById } from "@/lib/services/order.service";
 import { formatPhp } from "@/lib/utils/currency";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default async function AdminOrderDetailPage({
+async function AdminOrderDetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -135,5 +137,17 @@ export default async function AdminOrderDetailPage({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function AdminOrderDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminOrderDetailContent params={params} />
+    </Suspense>
   );
 }

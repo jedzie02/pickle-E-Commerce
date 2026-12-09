@@ -1,13 +1,15 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { getDashboardMetrics } from "@/lib/services/dashboard.service";
 import { listAdminOrders } from "@/lib/services/order.service";
 import { formatPhp } from "@/lib/utils/currency";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { KpiCards } from "@/components/admin/KpiCards";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default async function AdminDashboardPage() {
+async function AdminDashboardContent() {
   await io();
   const [metrics, recentOrders] = await Promise.all([
     getDashboardMetrics(),
@@ -99,5 +101,13 @@ export default async function AdminDashboardPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminDashboardContent />
+    </Suspense>
   );
 }

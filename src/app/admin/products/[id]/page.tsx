@@ -1,14 +1,16 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listCategories } from "@/lib/services/category.service";
 import { getAdminProductById } from "@/lib/services/product.service";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { VariantManager } from "@/components/admin/VariantManager";
 import { Button } from "@/components/ui/button";
 
-export default async function EditAdminProductPage({
+async function EditAdminProductContent({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -50,5 +52,17 @@ export default async function EditAdminProductPage({
 
       <ImageUploader productId={detail.product.id} images={detail.images} />
     </div>
+  );
+}
+
+export default function EditAdminProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <EditAdminProductContent params={params} />
+    </Suspense>
   );
 }

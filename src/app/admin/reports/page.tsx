@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import { getSalesReport } from "@/lib/services/dashboard.service";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { SalesReportTable } from "@/components/admin/SalesReportTable";
 import { Button } from "@/components/ui/button";
 
@@ -7,7 +9,7 @@ function isIsoDate(val?: string): val is string {
   return Boolean(val && /^\d{4}-\d{2}-\d{2}$/.test(val));
 }
 
-export default async function AdminReportsPage({
+async function AdminReportsContent({
   searchParams,
 }: {
   searchParams: Promise<{ from?: string; to?: string }>;
@@ -68,5 +70,17 @@ export default async function AdminReportsPage({
 
       <SalesReportTable rows={rows} />
     </div>
+  );
+}
+
+export default function AdminReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string }>;
+}) {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminReportsContent searchParams={searchParams} />
+    </Suspense>
   );
 }

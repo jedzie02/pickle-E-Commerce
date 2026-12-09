@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import { listCategories } from "@/lib/services/category.service";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { CategoryManager } from "@/components/admin/CategoryManager";
 
-export default async function AdminCategoriesPage() {
+async function AdminCategoriesContent() {
   await io();
   const categories = await listCategories();
 
@@ -17,5 +19,13 @@ export default async function AdminCategoriesPage() {
 
       <CategoryManager categories={categories} />
     </div>
+  );
+}
+
+export default function AdminCategoriesPage() {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminCategoriesContent />
+    </Suspense>
   );
 }

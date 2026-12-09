@@ -1,11 +1,13 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { listAdminProducts } from "@/lib/services/product.service";
 import { formatPhp } from "@/lib/utils/currency";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default async function AdminProductsPage() {
+async function AdminProductsContent() {
   await io();
   const products = await listAdminProducts();
 
@@ -98,5 +100,13 @@ export default async function AdminProductsPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function AdminProductsPage() {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminProductsContent />
+    </Suspense>
   );
 }

@@ -1,10 +1,12 @@
+import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { listCategories } from "@/lib/services/category.service";
+import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { Button } from "@/components/ui/button";
 
-export default async function NewAdminProductPage() {
+async function NewAdminProductContent() {
   await io();
   const categories = await listCategories();
 
@@ -36,5 +38,13 @@ export default async function NewAdminProductPage() {
         <ProductForm categories={categories} />
       )}
     </div>
+  );
+}
+
+export default function NewAdminProductPage() {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <NewAdminProductContent />
+    </Suspense>
   );
 }
