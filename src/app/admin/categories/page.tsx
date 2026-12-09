@@ -1,7 +1,9 @@
+import { io } from "next/cache";
 import { listCategories } from "@/lib/services/category.service";
 import { CategoryManager } from "@/components/admin/CategoryManager";
 
 export default async function AdminCategoriesPage() {
+  await io();
   const categories = await listCategories();
 
   return (

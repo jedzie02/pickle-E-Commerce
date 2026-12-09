@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { CartBadgeLink } from "@/components/cart/CartBadgeLink";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 
 async function AuthNavLinks() {
+  await io();
   const user = await getCurrentUserWithProfile();
 
   if (!user) {

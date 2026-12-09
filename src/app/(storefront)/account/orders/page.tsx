@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function OrdersListContent() {
+  await io();
   const current = await getCurrentUserWithProfile();
   if (!current) {
     redirect("/login?next=/account/orders");

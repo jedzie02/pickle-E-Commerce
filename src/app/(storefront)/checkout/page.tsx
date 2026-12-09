@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 import { listSavedAddresses } from "@/lib/services/shipping.service";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 
 async function CheckoutContent() {
+  await io();
   const current = await getCurrentUserWithProfile();
   if (!current) {
     redirect("/login?next=/checkout");

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth.actions";
@@ -10,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 async function AdminGuard({ children }: { children: React.ReactNode }) {
+  await io();
   let adminEmail = "";
   try {
     const admin = await requireAdmin();

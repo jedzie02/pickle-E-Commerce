@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminOrderById } from "@/lib/services/order.service";
@@ -11,6 +12,7 @@ export default async function AdminOrderDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await io();
   const { id } = await params;
   const order = await getAdminOrderById(id);
 

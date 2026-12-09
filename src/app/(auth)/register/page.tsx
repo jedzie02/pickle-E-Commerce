@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { sanitizeRedirectPath } from "@/lib/services/auth.service";
 
@@ -7,6 +8,7 @@ async function RegisterContent({
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
+  await io();
   const params = await searchParams;
   const nextPath = sanitizeRedirectPath(params.next);
   return <RegisterForm nextPath={nextPath} />;

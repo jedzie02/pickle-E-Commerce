@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -15,6 +16,7 @@ async function CustomerOrderDetailContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await io();
   const current = await getCurrentUserWithProfile();
   if (!current) {
     redirect("/login?next=/account/orders");

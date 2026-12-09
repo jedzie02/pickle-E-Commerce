@@ -1,9 +1,11 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { listCategories } from "@/lib/services/category.service";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { Button } from "@/components/ui/button";
 
 export default async function NewAdminProductPage() {
+  await io();
   const categories = await listCategories();
 
   return (

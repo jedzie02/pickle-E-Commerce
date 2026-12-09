@@ -1,8 +1,10 @@
+import { io } from "next/cache";
 import { listCustomersWithStats } from "@/lib/services/customer.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function AdminCustomersPage() {
+  await io();
   const customers = await listCustomersWithStats();
 
   return (

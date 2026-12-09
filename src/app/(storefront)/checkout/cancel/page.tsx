@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { cancelPendingOrderAction } from "@/app/actions/checkout.actions";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ async function CancelContent({
 }: {
   searchParams: Promise<{ orderId?: string }>;
 }) {
+  await io();
   const { orderId } = await searchParams;
 
   return (

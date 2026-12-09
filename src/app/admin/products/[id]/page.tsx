@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listCategories } from "@/lib/services/category.service";
@@ -12,6 +13,7 @@ export default async function EditAdminProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await io();
   const { id } = await params;
   const [detail, categories] = await Promise.all([
     getAdminProductById(id),

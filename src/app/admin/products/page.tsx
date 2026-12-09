@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { listAdminProducts } from "@/lib/services/product.service";
 import { formatPhp } from "@/lib/utils/currency";
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function AdminProductsPage() {
+  await io();
   const products = await listAdminProducts();
 
   return (

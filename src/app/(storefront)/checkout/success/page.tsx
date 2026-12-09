@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
@@ -13,6 +14,7 @@ async function SuccessContent({
 }: {
   searchParams: Promise<{ orderId?: string }>;
 }) {
+  await io();
   const current = await getCurrentUserWithProfile();
   if (!current) {
     redirect("/login?next=/account/orders");
