@@ -88,6 +88,7 @@ export function CartBadgeLink({
           render={
             <button
               type="button"
+              data-cart-bag="true"
               aria-label="Open shopping bag"
               className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0E2439] px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[#183857]"
             />

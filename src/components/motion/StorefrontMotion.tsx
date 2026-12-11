@@ -245,3 +245,58 @@ export function ProductCardMotion({
     </motion.div>
   );
 }
+
+export function launchBallToBag(sourceEl: HTMLElement | null) {
+  if (typeof window === "undefined" || !sourceEl) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const bagEl = document.querySelector<HTMLElement>('[data-cart-bag="true"]');
+  if (!bagEl) return;
+
+  const from = sourceEl.getBoundingClientRect();
+  const to = bagEl.getBoundingClientRect();
+  const sx = from.left + from.width / 2 - 9;
+  const sy = from.top + from.height / 2 - 9;
+  const ex = to.left + to.width / 2 - 9;
+  const ey = to.top + to.height / 2 - 9;
+  const lift = Math.min(sy, ey) - 110 - sy;
+
+  const xWrap = document.createElement("div");
+  xWrap.style.cssText =
+    "position:fixed;left:0;top:0;z-index:60;pointer-events:none;";
+
+  const ball = document.createElement("div");
+  ball.style.cssText =
+    "width:18px;height:18px;border-radius:9999px;background:#C8E636;border:2px solid #0E2439;" +
+    "background-image:radial-gradient(circle at 30% 35%,#0E2439 1.3px,transparent 1.8px)," +
+    "radial-gradient(circle at 68% 32%,#0E2439 1.3px,transparent 1.8px)," +
+    "radial-gradient(circle at 50% 68%,#0E2439 1.3px,transparent 1.8px);";
+
+  xWrap.appendChild(ball);
+  document.body.appendChild(xWrap);
+
+  const animX = xWrap.animate(
+    [
+      { transform: `translate(${sx}px, ${sy}px)` },
+      { transform: `translate(${ex}px, ${sy}px)` },
+    ],
+    { duration: 650, easing: "linear", fill: "forwards" }
+  );
+
+  const animY = ball.animate(
+    [
+      { transform: "translateY(0) scale(1) rotate(0deg)" },
+      {
+        transform: `translateY(${lift}px) scale(1.15) rotate(200deg)`,
+        offset: 0.45,
+        easing: "cubic-bezier(0.5, 0, 1, 1)",
+      },
+      { transform: `translateY(${ey - sy}px) scale(0.6) rotate(400deg)` },
+    ],
+    { duration: 650, easing: "cubic-bezier(0, 0, 0.5, 1)", fill: "forwards" }
+  );
+
+  Promise.allSettled([animX.finished, animY.finished]).then(() => {
+    xWrap.remove();
+  });
+}
