@@ -33,6 +33,20 @@ describe("calculateShippingFeeCentavos", () => {
     expect(calculateShippingFeeCentavos("Cebu", 300000)).toBe(30000);
     expect(calculateShippingFeeCentavos("Davao del Sur", 450000)).toBe(35000);
   });
+
+  it("resolves Mountain Province, city aliases, and disabled free-shipping threshold (0)", () => {
+    expect(calculateShippingFeeCentavos("Mountain Province", 150000)).toBe(20000);
+    expect(calculateShippingFeeCentavos("Cagayan de Oro", 150000)).toBe(35000);
+    expect(calculateShippingFeeCentavos("Quezon City", 150000)).toBe(15000);
+    expect(calculateShippingFeeCentavos("Makati City", 150000)).toBe(15000);
+    expect(calculateShippingFeeCentavos("Manila", 150000)).toBe(15000);
+    expect(calculateShippingFeeCentavos("Bacolod City", 150000)).toBe(30000);
+    expect(
+      calculateShippingFeeCentavos("Metro Manila", 500000, {
+        freeThresholdCentavos: 0,
+      })
+    ).toBe(15000);
+  });
 });
 
 describe("order helpers and ownership guard", () => {

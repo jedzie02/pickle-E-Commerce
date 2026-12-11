@@ -109,11 +109,40 @@ export const PHILIPPINE_PROVINCES: readonly PhilippineProvinceOption[] = [
   { name: "Zamboanga Sibugay", zone: "mindanao_remote" },
 ] as const;
 
-const METRO_MANILA_KEYWORDS = [
-  "metro manila",
-  "ncr",
-  "national capital region",
-  "national capital",
+const CITY_AND_ALIAS_ZONES: ReadonlyArray<readonly [string, ShippingZone]> = [
+  // Metro Manila / NCR cities & aliases (must precede Luzon province substring checks like "Quezon")
+  ["metro manila", "metro_manila"],
+  ["ncr", "metro_manila"],
+  ["national capital", "metro_manila"],
+  ["quezon city", "metro_manila"],
+  ["makati", "metro_manila"],
+  ["taguig", "metro_manila"],
+  ["pasig", "metro_manila"],
+  ["mandaluyong", "metro_manila"],
+  ["paranaque", "metro_manila"],
+  ["las pinas", "metro_manila"],
+  ["muntinlupa", "metro_manila"],
+  ["marikina", "metro_manila"],
+  ["pasay", "metro_manila"],
+  ["caloocan", "metro_manila"],
+  ["malabon", "metro_manila"],
+  ["navotas", "metro_manila"],
+  ["valenzuela", "metro_manila"],
+  ["san juan", "metro_manila"],
+  ["pateros", "metro_manila"],
+  ["manila", "metro_manila"],
+  // Major non-NCR cities that could collide or appear without province name
+  ["cagayan de oro", "mindanao_remote"],
+  ["general santos", "mindanao_remote"],
+  ["davao", "mindanao_remote"],
+  ["zamboanga", "mindanao_remote"],
+  ["butuan", "mindanao_remote"],
+  ["iligan", "mindanao_remote"],
+  ["bacolod", "visayas"],
+  ["tacloban", "visayas"],
+  ["baguio", "luzon"],
+  ["angeles", "luzon"],
+  ["olongapo", "luzon"],
 ];
 
 function normalizeProvince(value: string): string {
@@ -122,7 +151,6 @@ function normalizeProvince(value: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase()
-    .replace(/\s+province$/, "")
     .replace(/\s+/g, " ");
 }
 
@@ -147,13 +175,21 @@ export function resolveShippingZone(province: string): ShippingZone {
     return "mindanao_remote";
   }
 
-  if (METRO_MANILA_KEYWORDS.some((kw) => normalized.includes(kw))) {
-    return "metro_manila";
-  }
-
   const exact = EXACT_ZONE_MAP.get(normalized);
   if (exact) {
     return exact;
+  }
+
+  for (const [alias, zone] of CITY_AND_ALIAS_ZONES) {
+    if (normalized.includes(alias)) {
+      return zone;
+    }
+  }
+
+  const stripped = normalized.replace(/\s+(province|city)$/, "");
+  const exactStripped = EXACT_ZONE_MAP.get(stripped);
+  if (exactStripped) {
+    return exactStripped;
   }
 
   for (const entry of ORDERED_PROVINCES) {
@@ -201,7 +237,8 @@ export function calculateShippingFeeCentavos(
 
   if (
     zone === "metro_manila" &&
-    (freeThreshold === 0 || subtotalCentavos >= freeThreshold)
+    freeThreshold > 0 &&
+    subtotalCentavos >= freeThreshold
   ) {
     return 0;
   }

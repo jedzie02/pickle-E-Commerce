@@ -448,8 +448,8 @@ export function CheckoutForm({
               <span className="text-neutral-600">
                 Shipping (
                 {resolvedZone === "metro_manila" &&
-                (freeThresholdCentavos === 0 ||
-                  subtotal >= freeThresholdCentavos)
+                freeThresholdCentavos > 0 &&
+                subtotal >= freeThresholdCentavos
                   ? `${SHIPPING_ZONE_LABELS[resolvedZone]} — Free ≥ ${formatPhp(freeThresholdCentavos)}`
                   : SHIPPING_ZONE_LABELS[resolvedZone]}
                 )
