@@ -16,8 +16,15 @@ async function AccountContent() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-neutral-900">My Account</h1>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
+            Clubhouse Member
+          </p>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0E2439]">
+            My Account
+          </h1>
+        </div>
         <form action={logoutAction}>
           <Button type="submit" variant="outline" size="sm">
             Sign out
@@ -25,21 +32,23 @@ async function AccountContent() {
         </form>
       </div>
 
-      <Card>
+      <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
         <CardHeader>
-          <CardTitle>Profile Details</CardTitle>
+          <CardTitle className="font-display text-lg font-bold text-[#0E2439]">
+            Profile Details
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm text-neutral-700">
+        <CardContent className="space-y-2.5 text-sm text-[#5A6772]">
           <p>
-            <span className="font-medium text-neutral-900">Name:</span>{" "}
+            <span className="font-semibold text-[#0E2439]">Name:</span>{" "}
             {current.fullName ?? "Not set"}
           </p>
           <p>
-            <span className="font-medium text-neutral-900">Email:</span>{" "}
+            <span className="font-semibold text-[#0E2439]">Email:</span>{" "}
             {current.email}
           </p>
           <p>
-            <span className="font-medium text-neutral-900">Role:</span>{" "}
+            <span className="font-semibold text-[#0E2439]">Role:</span>{" "}
             <span className="capitalize">{current.role}</span>
           </p>
         </CardContent>
@@ -55,9 +64,12 @@ async function AccountContent() {
       </div>
 
       {current.role === "admin" ? (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+        <div className="rounded-lg border border-[#1B5E3F]/30 bg-[#F7F8F5] p-4 text-sm text-[#0E2439]">
           You have store owner access.{" "}
-          <Link href="/admin" className="font-semibold underline">
+          <Link
+            href="/admin"
+            className="font-semibold text-[#1B5E3F] underline underline-offset-4"
+          >
             Open Admin Dashboard
           </Link>
         </div>
@@ -68,8 +80,8 @@ async function AccountContent() {
 
 export default function AccountPage() {
   return (
-    <main className="min-h-screen bg-neutral-50 px-4 py-10">
-      <Suspense fallback={<div className="mx-auto max-w-2xl text-sm text-neutral-500">Loading account...</div>}>
+    <main className="min-h-screen bg-[#F7F8F5] px-4 py-10">
+      <Suspense fallback={<div className="mx-auto max-w-2xl text-sm text-[#5A6772]">Loading account...</div>}>
         <AccountContent />
       </Suspense>
     </main>

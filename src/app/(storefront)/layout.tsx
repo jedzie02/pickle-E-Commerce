@@ -9,7 +9,7 @@ export default function StorefrontLayout({
 }) {
   return (
     <CartProvider>
-      <div className="flex min-h-screen flex-col bg-neutral-50 text-neutral-900">
+      <div className="flex min-h-screen flex-col bg-[#FBF8F3] text-stone-900">
         <Navbar />
         <div className="flex-1">{children}</div>
         <Footer />

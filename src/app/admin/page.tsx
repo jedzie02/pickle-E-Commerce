@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
+import { AlertCircle } from "lucide-react";
 import { getDashboardMetrics } from "@/lib/services/dashboard.service";
-import { listAdminOrders } from "@/lib/services/order.service";
+import {
+  countPendingVerificationOrders,
+  listAdminOrders,
+} from "@/lib/services/order.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { KpiCards } from "@/components/admin/KpiCards";
@@ -11,9 +15,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function AdminDashboardContent() {
   await io();
-  const [metrics, recentOrders] = await Promise.all([
+  const [metrics, recentOrders, pendingVerificationCount] = await Promise.all([
     getDashboardMetrics(),
     listAdminOrders({ view: "all" }),
+    countPendingVerificationOrders(),
   ]);
 
   return (
@@ -38,6 +43,22 @@ async function AdminDashboardContent() {
           </Link>
         </div>
       </div>
+
+      {pendingVerificationCount > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#1B5E3F]/30 bg-[#C8E636]/25 px-4 py-3 text-sm text-[#0E2439]">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#1B5E3F]" />
+            <p className="font-semibold">
+              {pendingVerificationCount} GCash{" "}
+              {pendingVerificationCount === 1 ? "payment awaits" : "payments await"}{" "}
+              verification
+            </p>
+          </div>
+          <Link href="/admin/orders?payment=pending_verification">
+            <Button size="sm">Review Verification Queue</Button>
+          </Link>
+        </div>
+      ) : null}
 
       <KpiCards metrics={metrics} />
 

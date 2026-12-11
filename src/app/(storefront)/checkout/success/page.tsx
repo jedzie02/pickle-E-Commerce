@@ -3,106 +3,181 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
-import { getCustomerOrderById } from "@/lib/services/order.service";
+import {
+  getCustomerOrderById,
+  getGuestOrderByToken,
+} from "@/lib/services/order.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { ClearCartOnSuccess } from "@/components/checkout/ClearCartOnSuccess";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function SuccessContent({
   searchParams,
 }: {
-  searchParams: Promise<{ orderId?: string }>;
+  searchParams: Promise<{ orderId?: string; token?: string }>;
 }) {
   await io();
-  const current = await getCurrentUserWithProfile();
-  if (!current) {
-    redirect("/login?next=/account/orders");
+  const [{ orderId, token }, current] = await Promise.all([
+    searchParams,
+    getCurrentUserWithProfile(),
+  ]);
+
+  const guestToken = token?.trim() || "";
+
+  if (!current && !guestToken) {
+    redirect("/orders/track");
   }
 
-  const { orderId } = await searchParams;
   if (!orderId) {
     return (
-      <Card className="p-8 text-center">
-        <CardTitle>Payment Submitted</CardTitle>
-        <p className="mt-2 text-sm text-neutral-600">
-          View your recent orders in your account.
+      <Card className="rounded-lg border-[#DCE2DC] bg-white p-8 text-center shadow-none">
+        <CardTitle className="font-display text-xl text-[#0E2439]">
+          Payment Submitted
+        </CardTitle>
+        <p className="mt-2 text-sm text-[#5A6772]">
+          View your recent orders anytime from your account or order tracker.
         </p>
-        <Link href="/account/orders" className="mt-5 inline-block">
-          <Button>Go to My Orders</Button>
+        <Link
+          href={current ? "/account/orders" : "/orders/track"}
+          className="mt-5 inline-block"
+        >
+          <Button>{current ? "Go to My Orders" : "Track Order"}</Button>
         </Link>
       </Card>
     );
   }
 
-  const order = await getCustomerOrderById(current.userId, orderId).catch(
-    () => null
-  );
+  const order = guestToken
+    ? await getGuestOrderByToken(orderId, guestToken).catch(() => null)
+    : current
+      ? await getCustomerOrderById(current.userId, orderId).catch(() => null)
+      : null;
 
   if (!order) {
     return (
-      <Card className="p-8 text-center">
-        <CardTitle>Order Not Found</CardTitle>
-        <Link href="/account/orders" className="mt-5 inline-block">
-          <Button>View My Orders</Button>
+      <Card className="rounded-lg border-[#DCE2DC] bg-white p-8 text-center shadow-none">
+        <CardTitle className="font-display text-xl text-[#0E2439]">
+          Order Not Found
+        </CardTitle>
+        <p className="mt-2 text-sm text-[#5A6772]">
+          We couldn&apos;t load that order confirmation. You can look it up with your order number and email.
+        </p>
+        <Link
+          href={current ? "/account/orders" : "/orders/track"}
+          className="mt-5 inline-block"
+        >
+          <Button>{current ? "View My Orders" : "Track Order"}</Button>
         </Link>
       </Card>
     );
   }
 
   const isPaid = order.payment_status === "paid";
+  const isGuestOrder = !order.user_id && Boolean(guestToken);
+  const orderDetailsHref = isGuestOrder
+    ? `/orders/track?orderId=${encodeURIComponent(order.id)}&token=${encodeURIComponent(guestToken)}`
+    : `/account/orders/${order.id}`;
+  const guestEmail = order.guest_email ?? "";
 
   return (
-    <>
+    <div className="space-y-6">
       <ClearCartOnSuccess />
-      <Card>
-      <CardHeader>
-        <CardTitle>
-          {isPaid
-            ? `Payment Confirmed — ${order.order_number}`
-            : `Confirming Payment — ${order.order_number}`}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4 text-sm text-neutral-700">
-        {isPaid ? (
-          <p className="rounded-md bg-emerald-50 p-3 text-emerald-900">
-            Thank you! Stripe webhook confirmation was received and your order is now{" "}
-            <strong className="capitalize">{order.order_status}</strong>.
-          </p>
-        ) : (
-          <p className="rounded-md bg-amber-50 p-3 text-amber-900">
-            Your payment is being verified securely by Stripe webhook. Refresh this page or check your order history in a moment.
-          </p>
-        )}
+      <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
+        <CardHeader className="space-y-2">
+          <Badge
+            variant="outline"
+            className={
+              isPaid
+                ? "w-fit border-[#1B5E3F]/30 bg-[#F7F8F5] text-[#1B5E3F]"
+                : "w-fit border-amber-300 bg-amber-50 text-amber-900"
+            }
+          >
+            {isPaid ? "Payment Confirmed" : "Verifying Payment"}
+          </Badge>
+          <CardTitle className="font-display text-2xl font-extrabold tracking-tight text-[#0E2439]">
+            {isPaid
+              ? `Thank you — ${order.order_number}`
+              : `Confirming Payment — ${order.order_number}`}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm text-[#5A6772]">
+          {isPaid ? (
+            <p className="rounded-md border border-[#1B5E3F]/20 bg-[#F7F8F5] p-3.5 text-[#0E2439]">
+              Payment confirmation was received and your order is now{" "}
+              <strong className="capitalize text-[#1B5E3F]">
+                {order.order_status}
+              </strong>
+              .
+            </p>
+          ) : (
+            <p className="rounded-md border border-amber-200 bg-amber-50 p-3.5 text-amber-900">
+              Your payment is being verified securely by Stripe webhook. Refresh this page or check your order status in a moment.
+            </p>
+          )}
 
-        <p>
-          <span className="font-medium text-neutral-900">Total:</span>{" "}
-          {formatPhp(order.total_centavos)}
-        </p>
+          <div className="flex items-center justify-between rounded-md border border-[#DCE2DC] bg-[#F7F8F5] px-4 py-3">
+            <span className="font-medium text-[#5A6772]">Order Total</span>
+            <span className="font-mono text-base font-bold tabular-nums text-[#0E2439]">
+              {formatPhp(order.total_centavos)}
+            </span>
+          </div>
 
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link href={`/account/orders/${order.id}`}>
-            <Button>View Order Details</Button>
-          </Link>
-          <Link href="/products">
-            <Button variant="outline">Continue Shopping</Button>
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
-    </>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link href={orderDetailsHref}>
+              <Button>
+                {isGuestOrder ? "Track Order Status" : "View Order Details"}
+              </Button>
+            </Link>
+            <Link href="/products">
+              <Button variant="outline">Continue Shopping</Button>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
+      {isGuestOrder && !current ? (
+        <Card className="rounded-lg border-[#DCE2DC] bg-[#F7F8F5] shadow-none">
+          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+            <div className="space-y-1">
+              <p className="font-display text-sm font-bold text-[#0E2439]">
+                Save your details for next time?
+              </p>
+              <p className="text-xs text-[#5A6772]">
+                Create a free CourtLab PH account to save Philippine shipping addresses and speed up future checkouts.
+              </p>
+            </div>
+            <Link
+              href={
+                guestEmail
+                  ? `/register?email=${encodeURIComponent(guestEmail)}`
+                  : "/register"
+              }
+              className="shrink-0"
+            >
+              <Button variant="outline" size="sm">
+                Create Account
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
   );
 }
 
 export default function CheckoutSuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ orderId?: string }>;
+  searchParams: Promise<{ orderId?: string; token?: string }>;
 }) {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <Suspense
-        fallback={<div className="h-48 animate-pulse rounded-xl bg-neutral-200" />}
+        fallback={
+          <div className="h-64 animate-pulse rounded-xl bg-[#DCE2DC]/60" />
+        }
       >
         <SuccessContent searchParams={searchParams} />
       </Suspense>

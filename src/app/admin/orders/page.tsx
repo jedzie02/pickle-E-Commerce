@@ -1,8 +1,13 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { listAdminOrders } from "@/lib/services/order.service";
+import {
+  countPendingVerificationOrders,
+  findExpiredGcashOrderIds,
+  listAdminOrders,
+} from "@/lib/services/order.service";
 import type { AdminOrderViewFilter } from "@/lib/validators/order.validator";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
+import { ExpiredGcashBanner } from "@/components/admin/ExpiredGcashBanner";
 import { OrdersTable } from "@/components/admin/OrdersTable";
 
 const VALID_VIEWS = new Set<AdminOrderViewFilter>([
@@ -17,17 +22,29 @@ const VALID_VIEWS = new Set<AdminOrderViewFilter>([
 async function AdminOrdersContent({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; q?: string }>;
+  searchParams: Promise<{ view?: string; payment?: string; q?: string }>;
 }) {
   await io();
   const params = await searchParams;
+  const activePaymentFilter =
+    params.payment === "pending_verification"
+      ? "pending_verification"
+      : undefined;
   const view: AdminOrderViewFilter =
     params.view && VALID_VIEWS.has(params.view as AdminOrderViewFilter)
       ? (params.view as AdminOrderViewFilter)
       : "all";
   const query = params.q?.trim() ?? "";
 
-  const orders = await listAdminOrders({ view, query });
+  const [orders, expiredIds, pendingVerificationCount] = await Promise.all([
+    listAdminOrders({
+      view,
+      paymentStatus: activePaymentFilter,
+      query,
+    }),
+    findExpiredGcashOrderIds(),
+    countPendingVerificationOrders(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -40,7 +57,15 @@ async function AdminOrdersContent({
         </p>
       </div>
 
-      <OrdersTable orders={orders} activeView={view} query={query} />
+      <ExpiredGcashBanner expiredCount={expiredIds.length} />
+
+      <OrdersTable
+        orders={orders}
+        activeView={view}
+        activePaymentFilter={activePaymentFilter}
+        pendingVerificationCount={pendingVerificationCount}
+        query={query}
+      />
     </div>
   );
 }
@@ -48,7 +73,7 @@ async function AdminOrdersContent({
 export default function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; q?: string }>;
+  searchParams: Promise<{ view?: string; payment?: string; q?: string }>;
 }) {
   return (
     <Suspense fallback={<AdminPageSkeleton />}>

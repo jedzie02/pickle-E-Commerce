@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useState,
   useSyncExternalStore,
 } from "react";
 import type { CartHydrateLine } from "@/lib/validators/cart.validator";
@@ -20,6 +21,10 @@ interface CartContextValue {
   items: CartHydrateLine[];
   totalQuantity: number;
   isHydrated: boolean;
+  isDrawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
+  setDrawerOpen: (open: boolean) => void;
   addItem: (
     variantId: string,
     quantity: number,
@@ -90,6 +95,10 @@ function subscribeToCart(callback: () => void): () => void {
 const emptySubscribe = () => () => {};
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -168,6 +177,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items,
       totalQuantity,
       isHydrated,
+      isDrawerOpen,
+      openDrawer,
+      closeDrawer,
+      setDrawerOpen,
       addItem,
       updateQuantity,
       acknowledgePriceChanges,
@@ -178,6 +191,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items,
       totalQuantity,
       isHydrated,
+      isDrawerOpen,
+      openDrawer,
+      closeDrawer,
       addItem,
       updateQuantity,
       acknowledgePriceChanges,

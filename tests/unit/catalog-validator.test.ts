@@ -40,9 +40,31 @@ describe("catalog validators", () => {
       brand: "Joola",
       description: "Pro carbon paddle",
       basePricePesos: 12500,
+      skillLevel: "advanced",
+      playstyle: "control",
       isActive: true,
       isFeatured: false,
     });
     expect(res.success).toBe(true);
+  });
+
+  it("allows empty skillLevel/playstyle for non-paddles and rejects invalid values", () => {
+    const nonPaddle = productInputSchema.safeParse({
+      name: "Pro-40 Outdoor Balls (6-Pack)",
+      categoryId: "550e8400-e29b-41d4-a716-446655440000",
+      basePricePesos: 890,
+      skillLevel: "",
+      playstyle: "",
+    });
+    expect(nonPaddle.success).toBe(true);
+
+    const invalid = productInputSchema.safeParse({
+      name: "Invalid Paddle",
+      categoryId: "550e8400-e29b-41d4-a716-446655440000",
+      basePricePesos: 4500,
+      skillLevel: "expert",
+      playstyle: "defense",
+    });
+    expect(invalid.success).toBe(false);
   });
 });

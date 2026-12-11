@@ -3,9 +3,13 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminOrderById } from "@/lib/services/order.service";
+import { formatOrderWaybill } from "@/lib/admin-order-utils";
 import { formatPhp } from "@/lib/utils/currency";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
+import { CopyWaybillButton } from "@/components/admin/CopyWaybillButton";
+import { GcashVerificationActions } from "@/components/admin/GcashVerificationActions";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -23,6 +27,11 @@ async function AdminOrderDetailContent({
   }
 
   const addr = order.shipping_address_snapshot;
+  const isGcashOrder =
+    order.payment_method === "gcash_qr" ||
+    order.payment_status === "pending_verification" ||
+    Boolean(order.gcash_reference_number) ||
+    Boolean(order.gcash_receipt_url);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -35,14 +44,106 @@ async function AdminOrderDetailContent({
             Placed on {new Date(order.created_at).toLocaleString("en-PH")}
           </p>
         </div>
-        <Link href="/admin/orders">
-          <Button variant="outline" size="sm">
-            Back to Orders
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyWaybillButton waybillText={formatOrderWaybill(order)} />
+          <Link href="/admin/orders">
+            <Button variant="outline" size="sm">
+              Back to Orders
+            </Button>
+          </Link>
+        </div>
       </div>
 
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Payment Details</CardTitle>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline">
+                {isGcashOrder ? "GCash QR" : "Card (Stripe)"}
+              </Badge>
+              <Badge
+                variant={
+                  order.payment_status === "failed" ||
+                  order.payment_status === "expired"
+                    ? "destructive"
+                    : "default"
+                }
+                className={
+                  order.payment_status === "paid"
+                    ? "bg-[#1B5E3F] text-white"
+                    : order.payment_status === "pending_verification"
+                      ? "bg-[#C8E636] font-bold text-[#0E2439]"
+                      : undefined
+                }
+              >
+                {order.payment_status === "pending_verification"
+                  ? "Pending Verification"
+                  : order.payment_status === "paid"
+                    ? "Paid"
+                    : order.payment_status === "failed"
+                      ? "Failed / Rejected"
+                      : order.payment_status}
+              </Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm">
+          {isGcashOrder ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="text-xs text-neutral-500">GCash Reference Number</p>
+                <p className="font-mono font-semibold text-neutral-900">
+                  {order.gcash_reference_number ?? "Not submitted yet"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-neutral-500">Receipt Screenshot</p>
+                {order.gcash_receipt_url ? (
+                  <div className="mt-1 space-y-2">
+                    <a
+                      href={order.gcash_receipt_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block text-xs font-semibold text-[#1B5E3F] underline"
+                    >
+                      Open full receipt image
+                    </a>
+                    <a
+                      href={order.gcash_receipt_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block w-fit"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={order.gcash_receipt_url}
+                        alt="Customer GCash receipt"
+                        className="max-h-36 rounded border border-neutral-200 object-contain transition hover:opacity-90"
+                      />
+                    </a>
+                  </div>
+                ) : (
+                  <p className="text-xs text-neutral-500">No receipt uploaded</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-neutral-600">
+              Processed via Stripe Checkout in PHP.
+            </p>
+          )}
+
+          {order.payment_status === "pending_verification" ? (
+            <div className="border-t border-neutral-200 pt-3">
+              <GcashVerificationActions orderId={order.id} />
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
       <OrderStatusForm
+        key={`${order.order_status}-${order.payment_status}`}
         orderId={order.id}
         currentOrderStatus={order.order_status}
         currentPaymentStatus={order.payment_status}

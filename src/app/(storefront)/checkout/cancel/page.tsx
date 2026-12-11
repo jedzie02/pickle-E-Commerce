@@ -8,17 +8,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 async function CancelContent({
   searchParams,
 }: {
-  searchParams: Promise<{ orderId?: string }>;
+  searchParams: Promise<{ orderId?: string; token?: string; error?: string }>;
 }) {
   await io();
-  const { orderId } = await searchParams;
+  const { orderId, token, error } = await searchParams;
+  const cleanToken = token?.trim() || "";
 
   return (
-    <Card>
+    <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
       <CardHeader>
-        <CardTitle>Payment Cancelled</CardTitle>
+        <CardTitle className="font-display text-xl text-[#0E2439]">
+          Payment Cancelled
+        </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4 text-sm text-neutral-600">
+      <CardContent className="space-y-4 text-sm text-[#5A6772]">
+        {error ? (
+          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-900">
+            {error}
+          </p>
+        ) : null}
         <p>
           No payment was charged, and your cart items have been preserved. Your pending reservation will automatically expire after 30 minutes, or you can release it immediately below.
         </p>
@@ -26,6 +34,9 @@ async function CancelContent({
           {orderId ? (
             <form action={cancelPendingOrderAction}>
               <input type="hidden" name="orderId" value={orderId} />
+              {cleanToken ? (
+                <input type="hidden" name="token" value={cleanToken} />
+              ) : null}
               <Button type="submit">Release Reservation &amp; Return to Cart</Button>
             </form>
           ) : (
@@ -33,8 +44,16 @@ async function CancelContent({
               <Button>Return to Cart</Button>
             </Link>
           )}
-          <Link href="/account/orders">
-            <Button variant="outline">View My Orders</Button>
+          <Link
+            href={
+              cleanToken && orderId
+                ? `/orders/track?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(cleanToken)}`
+                : "/account/orders"
+            }
+          >
+            <Button variant="outline">
+              {cleanToken ? "Track Order" : "View My Orders"}
+            </Button>
           </Link>
           <Link href="/products">
             <Button variant="ghost">Back to Catalog</Button>
@@ -48,7 +67,7 @@ async function CancelContent({
 export default function CheckoutCancelPage({
   searchParams,
 }: {
-  searchParams: Promise<{ orderId?: string }>;
+  searchParams: Promise<{ orderId?: string; token?: string; error?: string }>;
 }) {
   return (
     <main className="mx-auto max-w-xl px-4 py-12 sm:px-6">

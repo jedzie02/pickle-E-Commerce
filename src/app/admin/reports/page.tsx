@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import { buildSalesReportCsv } from "@/lib/csv-export";
 import { getSalesReport } from "@/lib/services/dashboard.service";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
+import { CsvDownloadButton } from "@/components/admin/CsvDownloadButton";
 import { SalesReportTable } from "@/components/admin/SalesReportTable";
 import { Button } from "@/components/ui/button";
 
@@ -65,6 +67,11 @@ async function AdminReportsContent({
           <Button type="submit" size="sm">
             Filter
           </Button>
+          <CsvDownloadButton
+            csvContent={buildSalesReportCsv(rows)}
+            filename={`sales-report-${fromDate}-to-${toDate}.csv`}
+            disabled={rows.length === 0}
+          />
         </form>
       </div>
 

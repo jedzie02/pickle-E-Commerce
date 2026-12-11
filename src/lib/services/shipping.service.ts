@@ -10,15 +10,28 @@ const PROVINCIAL_FEE_CENTAVOS = 25000; // ₱250.00
 
 const METRO_MANILA_KEYWORDS = ["metro manila", "ncr", "national capital region"];
 
+export interface ShippingRateConfig {
+  metroManilaCentavos?: number;
+  provincialCentavos?: number;
+  freeThresholdCentavos?: number;
+}
+
 /**
  * Authoritative server-side Philippine shipping fee calculation.
  * Never trust shipping fees sent by the browser.
  */
 export function calculateShippingFeeCentavos(
   province: string,
-  subtotalCentavos: number
+  subtotalCentavos: number,
+  rates?: ShippingRateConfig
 ): number {
-  if (subtotalCentavos >= FREE_SHIPPING_THRESHOLD_CENTAVOS) {
+  const freeThreshold =
+    rates?.freeThresholdCentavos ?? FREE_SHIPPING_THRESHOLD_CENTAVOS;
+  const metroManilaFee =
+    rates?.metroManilaCentavos ?? METRO_MANILA_FEE_CENTAVOS;
+  const provincialFee = rates?.provincialCentavos ?? PROVINCIAL_FEE_CENTAVOS;
+
+  if (subtotalCentavos >= freeThreshold) {
     return 0;
   }
 
@@ -27,7 +40,7 @@ export function calculateShippingFeeCentavos(
     normalized.includes(kw)
   );
 
-  return isMetroManila ? METRO_MANILA_FEE_CENTAVOS : PROVINCIAL_FEE_CENTAVOS;
+  return isMetroManila ? metroManilaFee : provincialFee;
 }
 
 export async function listSavedAddresses(

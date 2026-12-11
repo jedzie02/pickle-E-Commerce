@@ -1,3 +1,4 @@
+import { filterExpiredGcashOrderIds } from "@/lib/admin-order-utils";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ForbiddenError, requireAdmin } from "@/lib/services/auth.service";
@@ -6,6 +7,7 @@ import {
   validateAndHydrateCart,
 } from "@/lib/services/cart.service";
 import { safeReleaseExpiredReservations } from "@/lib/services/inventory.service";
+import { getStoreSettings } from "@/lib/services/settings.service";
 import { calculateShippingFeeCentavos } from "@/lib/services/shipping.service";
 import type {
   AdminOrderViewFilter,
@@ -18,6 +20,7 @@ import type {
   OrderRecord,
   OrderStatus,
   OrderWithItems,
+  PaymentMethod,
   PaymentStatus,
   ShippingAddressInput,
 } from "@/types/domain.types";
@@ -36,12 +39,23 @@ export interface OrderSummary {
 export interface AdminOrderListRow extends OrderSummary {
   customer_email: string;
   customer_name: string | null;
+  customer_phone?: string | null;
+  subtotal_centavos?: number;
+  shipping_fee_centavos?: number;
+  shipping_address_snapshot?: ShippingAddressInput;
+  items_summary?: string;
+  payment_method?: PaymentMethod;
+  gcash_reference_number?: string | null;
+  gcash_receipt_url?: string | null;
 }
 
 export interface AdminOrderDetail extends OrderWithItems {
   customer_email: string;
   customer_name: string | null;
   customer_phone: string | null;
+  payment_method?: PaymentMethod;
+  gcash_reference_number?: string | null;
+  gcash_receipt_url?: string | null;
 }
 
 const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
@@ -88,19 +102,41 @@ export function generateOrderNumber(): string {
   return `PB-${y}${m}${d}-${suffix}`;
 }
 
+export function generateGuestAccessToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function assertOrderOwnership(
-  orderUserId: string,
+  orderUserId: string | null,
   requesterUserId: string
 ): void {
-  if (orderUserId !== requesterUserId) {
+  if (!orderUserId || orderUserId !== requesterUserId) {
     throw new ForbiddenError("Forbidden: you do not have access to this order.");
   }
+}
+
+export function isMatchingGuestToken(
+  storedToken: string | null | undefined,
+  providedToken: string | null | undefined
+): boolean {
+  const a = storedToken?.trim() ?? "";
+  const b = providedToken?.trim() ?? "";
+  if (a.length < 32 || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 function normalizeOrderRow(row: {
   id: string;
   order_number: string;
-  user_id: string;
+  user_id: string | null;
+  guest_email?: string | null;
+  guest_access_token?: string | null;
   order_status: string;
   payment_status: string;
   subtotal_centavos: number;
@@ -133,7 +169,7 @@ function normalizeOrderRow(row: {
  * and creates a pending order with atomic stock reservation inside PostgreSQL.
  */
 export async function createPendingOrder(
-  userId: string,
+  userId: string | null,
   input: CreateOrderInput
 ): Promise<OrderWithItems> {
   await safeReleaseExpiredReservations();
@@ -153,12 +189,28 @@ export async function createPendingOrder(
     );
   }
 
+  const cleanGuestEmail = input.guestEmail?.trim().toLowerCase() || null;
+  if (!userId && !cleanGuestEmail) {
+    throw new Error("Please enter a valid email address to check out as a guest.");
+  }
+
+  const settings = await getStoreSettings();
+  if (input.paymentMethod === "gcash_qr" && !settings.gcash_enabled) {
+    throw new Error("GCash QR payment is currently disabled.");
+  }
+
   const shippingFeeCentavos = calculateShippingFeeCentavos(
     input.shippingAddress.province,
-    validatedCart.subtotalCentavos
+    validatedCart.subtotalCentavos,
+    {
+      metroManilaCentavos: settings.metro_manila_shipping_centavos,
+      provincialCentavos: settings.provincial_shipping_centavos,
+      freeThresholdCentavos: settings.free_shipping_threshold_centavos,
+    }
   );
 
   const orderNumber = generateOrderNumber();
+  const guestAccessToken = userId ? null : generateGuestAccessToken();
   const adminSupabase = createAdminSupabaseClient();
 
   const rpcItems = validatedCart.items.map((item) => ({
@@ -175,6 +227,8 @@ export async function createPendingOrder(
       p_shipping_fee_centavos: shippingFeeCentavos,
       p_customer_notes: input.customerNotes ?? "",
       p_items: rpcItems as unknown as Json,
+      p_guest_email: userId ? null : cleanGuestEmail,
+      p_guest_access_token: guestAccessToken,
     }
   );
 
@@ -184,7 +238,27 @@ export async function createPendingOrder(
     );
   }
 
-  const created = await getCustomerOrderById(userId, orderId);
+  if (input.paymentMethod === "gcash_qr") {
+    await upsertOrderPaymentRecord(orderId, {
+      payment_method: "gcash_qr",
+      provider: "gcash_qr",
+      payment_method_type: "gcash_qr",
+      status: "pending_verification",
+    });
+
+    const { error: ordErr } = await adminSupabase
+      .from("orders")
+      .update({ payment_status: "pending_verification" })
+      .eq("id", orderId);
+
+    if (ordErr) {
+      throw new Error(`Failed to set GCash order status: ${ordErr.message}`);
+    }
+  }
+
+  const created = userId
+    ? await getCustomerOrderById(userId, orderId)
+    : await getGuestOrderByToken(orderId, guestAccessToken!);
   if (!created) {
     throw new Error("Order created, but failed to retrieve confirmation.");
   }
@@ -236,11 +310,21 @@ export async function getCustomerOrderById(
 
   assertOrderOwnership(order.user_id, userId);
 
-  const { data: items, error: itemsErr } = await supabase
-    .from("order_items")
-    .select("*")
-    .eq("order_id", order.id)
-    .order("created_at", { ascending: true });
+  const adminSupabase = createAdminSupabaseClient();
+  const [{ data: items, error: itemsErr }, { data: paymentRow }] = await Promise.all([
+    supabase
+      .from("order_items")
+      .select("*")
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: true }),
+    adminSupabase
+      .from("payments")
+      .select("payment_method, gcash_reference_number, gcash_receipt_url")
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (itemsErr) {
     throw new Error(`Failed to load order items: ${itemsErr.message}`);
@@ -249,11 +333,126 @@ export async function getCustomerOrderById(
   return {
     ...normalizeOrderRow(order),
     items: (items ?? []) as OrderItem[],
+    payment_method: (paymentRow?.payment_method as PaymentMethod | undefined) ?? "stripe",
+    gcash_reference_number: paymentRow?.gcash_reference_number ?? null,
+    gcash_receipt_url: paymentRow?.gcash_receipt_url ?? null,
   };
+}
+
+/**
+ * Loads a guest order exclusively via service_role after constant-time token verification.
+ */
+export async function getGuestOrderByToken(
+  orderId: string,
+  guestToken: string
+): Promise<OrderWithItems | null> {
+  const cleanToken = guestToken.trim();
+  if (cleanToken.length < 32) {
+    return null;
+  }
+
+  const adminSupabase = createAdminSupabaseClient();
+  const { data: order, error } = await adminSupabase
+    .from("orders")
+    .select("*")
+    .eq("id", orderId)
+    .is("user_id", null)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to load guest order: ${error.message}`);
+  }
+  if (!order || !isMatchingGuestToken(order.guest_access_token, cleanToken)) {
+    return null;
+  }
+
+  const [{ data: items, error: itemsErr }, { data: paymentRow }] = await Promise.all([
+    adminSupabase
+      .from("order_items")
+      .select("*")
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: true }),
+    adminSupabase
+      .from("payments")
+      .select("payment_method, gcash_reference_number, gcash_receipt_url")
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  if (itemsErr) {
+    throw new Error(`Failed to load order items: ${itemsErr.message}`);
+  }
+
+  return {
+    ...normalizeOrderRow(order),
+    items: (items ?? []) as OrderItem[],
+    payment_method: (paymentRow?.payment_method as PaymentMethod | undefined) ?? "stripe",
+    gcash_reference_number: paymentRow?.gcash_reference_number ?? null,
+    gcash_receipt_url: paymentRow?.gcash_receipt_url ?? null,
+  };
+}
+
+/**
+ * Looks up a guest order by Order Number + Email (case-insensitive) via service_role.
+ * Returns the order ID and its guest_access_token so the caller can redirect to the tokenized view.
+ */
+export async function findGuestOrderByNumberAndEmail(
+  orderNumber: string,
+  email: string
+): Promise<{ orderId: string; guestAccessToken: string } | null> {
+  const cleanNumber = orderNumber.trim().toUpperCase();
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanNumber || !cleanEmail) {
+    return null;
+  }
+
+  const adminSupabase = createAdminSupabaseClient();
+  const { data: order, error } = await adminSupabase
+    .from("orders")
+    .select("id, guest_email, guest_access_token")
+    .eq("order_number", cleanNumber)
+    .is("user_id", null)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to look up order: ${error.message}`);
+  }
+
+  if (
+    !order ||
+    !order.guest_access_token ||
+    (order.guest_email?.trim().toLowerCase() ?? "") !== cleanEmail
+  ) {
+    return null;
+  }
+
+  return {
+    orderId: order.id,
+    guestAccessToken: order.guest_access_token,
+  };
+}
+
+export async function countPendingVerificationOrders(): Promise<number> {
+  await requireAdmin();
+  const supabase = await createServerSupabaseClient();
+  const { count, error } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("payment_status", "pending_verification");
+
+  if (error) {
+    throw new Error(
+      `Failed to count pending verification orders: ${error.message}`
+    );
+  }
+  return count ?? 0;
 }
 
 export async function listAdminOrders(filters?: {
   view?: AdminOrderViewFilter;
+  paymentStatus?: "pending_verification";
   query?: string;
 }): Promise<AdminOrderListRow[]> {
   await requireAdmin();
@@ -267,29 +466,39 @@ export async function listAdminOrders(filters?: {
       order_number,
       order_status,
       payment_status,
+      subtotal_centavos,
+      shipping_fee_centavos,
       total_centavos,
+      shipping_address_snapshot,
       created_at,
       tracking_number,
       shipping_courier,
-      profiles!inner(email, full_name)
+      guest_email,
+      profiles(email, full_name, phone),
+      order_items(product_name, variant_title, sku, quantity),
+      payments(payment_method, gcash_reference_number, gcash_receipt_url)
     `
     )
     .order("created_at", { ascending: false })
     .limit(100);
 
-  const view = filters?.view ?? "all";
-  if (view === "today") {
-    const startOfToday = new Date();
-    startOfToday.setUTCHours(0, 0, 0, 0);
-    query = query.gte("created_at", startOfToday.toISOString());
-  } else if (view === "pending") {
-    query = query.in("order_status", ["pending", "processing", "shipped"]);
-  } else if (view === "completed") {
-    query = query.eq("order_status", "delivered");
-  } else if (view === "cancelled") {
-    query = query.eq("order_status", "cancelled");
-  } else if (view === "refunded") {
-    query = query.in("payment_status", ["refunded", "partially_refunded"]);
+  if (filters?.paymentStatus === "pending_verification") {
+    query = query.eq("payment_status", "pending_verification");
+  } else {
+    const view = filters?.view ?? "all";
+    if (view === "today") {
+      const startOfToday = new Date();
+      startOfToday.setUTCHours(0, 0, 0, 0);
+      query = query.gte("created_at", startOfToday.toISOString());
+    } else if (view === "pending") {
+      query = query.in("order_status", ["pending", "processing", "shipped"]);
+    } else if (view === "completed") {
+      query = query.eq("order_status", "delivered");
+    } else if (view === "cancelled") {
+      query = query.eq("order_status", "cancelled");
+    } else if (view === "refunded") {
+      query = query.in("payment_status", ["refunded", "partially_refunded"]);
+    }
   }
 
   const { data, error } = await query;
@@ -297,18 +506,42 @@ export async function listAdminOrders(filters?: {
     throw new Error(`Failed to load admin orders: ${error.message}`);
   }
 
-  let rows: AdminOrderListRow[] = (data ?? []).map((row) => ({
-    id: row.id,
-    order_number: row.order_number,
-    order_status: row.order_status as OrderStatus,
-    payment_status: row.payment_status as PaymentStatus,
-    total_centavos: row.total_centavos,
-    created_at: row.created_at,
-    tracking_number: row.tracking_number,
-    shipping_courier: row.shipping_courier,
-    customer_email: row.profiles?.email ?? "",
-    customer_name: row.profiles?.full_name ?? null,
-  }));
+  let rows: AdminOrderListRow[] = (data ?? []).map((row) => {
+    const payment = Array.isArray(row.payments) ? row.payments[0] : row.payments;
+    const items = Array.isArray(row.order_items) ? row.order_items : [];
+    const itemsSummary = items
+      .map(
+        (i) =>
+          `${i.quantity}x ${i.product_name} (${i.variant_title} | SKU: ${i.sku})`
+      )
+      .join("; ");
+
+    const shippingSnapshot =
+      row.shipping_address_snapshot as unknown as ShippingAddressInput;
+
+    return {
+      id: row.id,
+      order_number: row.order_number,
+      order_status: row.order_status as OrderStatus,
+      payment_status: row.payment_status as PaymentStatus,
+      subtotal_centavos: row.subtotal_centavos,
+      shipping_fee_centavos: row.shipping_fee_centavos,
+      total_centavos: row.total_centavos,
+      shipping_address_snapshot: shippingSnapshot,
+      items_summary: itemsSummary,
+      created_at: row.created_at,
+      tracking_number: row.tracking_number,
+      shipping_courier: row.shipping_courier,
+      customer_email: row.profiles?.email ?? row.guest_email ?? "",
+      customer_name:
+        row.profiles?.full_name ?? shippingSnapshot?.recipientName ?? null,
+      customer_phone: row.profiles?.phone ?? shippingSnapshot?.phone ?? null,
+      payment_method:
+        (payment?.payment_method as PaymentMethod | undefined) ?? "stripe",
+      gcash_reference_number: payment?.gcash_reference_number ?? null,
+      gcash_receipt_url: payment?.gcash_receipt_url ?? null,
+    };
+  });
 
   if (filters?.query?.trim()) {
     const q = filters.query.trim().toLowerCase();
@@ -334,7 +567,7 @@ export async function getAdminOrderById(
     .select(
       `
       *,
-      profiles!inner(email, full_name, phone)
+      profiles(email, full_name, phone)
     `
     )
     .eq("id", orderId)
@@ -345,22 +578,42 @@ export async function getAdminOrderById(
   }
   if (!order) return null;
 
-  const { data: items, error: itemsErr } = await supabase
-    .from("order_items")
-    .select("*")
-    .eq("order_id", order.id)
-    .order("created_at", { ascending: true });
+  const adminSupabase = createAdminSupabaseClient();
+  const [{ data: items, error: itemsErr }, { data: paymentRow }] = await Promise.all([
+    supabase
+      .from("order_items")
+      .select("*")
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: true }),
+    adminSupabase
+      .from("payments")
+      .select("payment_method, gcash_reference_number, gcash_receipt_url")
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (itemsErr) {
     throw new Error(`Failed to load order items: ${itemsErr.message}`);
   }
 
+  const normalized = normalizeOrderRow(order);
   return {
-    ...normalizeOrderRow(order),
+    ...normalized,
     items: (items ?? []) as OrderItem[],
-    customer_email: order.profiles?.email ?? "",
-    customer_name: order.profiles?.full_name ?? null,
-    customer_phone: order.profiles?.phone ?? null,
+    customer_email: order.profiles?.email ?? order.guest_email ?? "",
+    customer_name:
+      order.profiles?.full_name ??
+      normalized.shipping_address_snapshot?.recipientName ??
+      null,
+    customer_phone:
+      order.profiles?.phone ??
+      normalized.shipping_address_snapshot?.phone ??
+      null,
+    payment_method: (paymentRow?.payment_method as PaymentMethod | undefined) ?? "stripe",
+    gcash_reference_number: paymentRow?.gcash_reference_number ?? null,
+    gcash_receipt_url: paymentRow?.gcash_receipt_url ?? null,
   };
 }
 
@@ -478,4 +731,262 @@ export async function cancelUnpaidCustomerOrder(
     throw new Error(`Failed to release reservation: ${error.message}`);
   }
   return Boolean(data);
+}
+
+export async function cancelUnpaidGuestOrder(
+  orderId: string,
+  guestToken: string
+): Promise<boolean> {
+  const order = await getGuestOrderByToken(orderId, guestToken);
+  if (!order || order.order_status !== "pending" || order.payment_status !== "unpaid") {
+    return false;
+  }
+
+  const adminSupabase = createAdminSupabaseClient();
+  const { data, error } = await adminSupabase.rpc("release_order_reservation", {
+    p_order_id: orderId,
+    p_new_payment_status: "unpaid",
+    p_reason: "Guest customer cancelled unpaid checkout",
+  });
+
+  if (error) {
+    throw new Error(`Failed to release reservation: ${error.message}`);
+  }
+  return Boolean(data);
+}
+
+async function upsertOrderPaymentRecord(
+  orderId: string,
+  values: TablesUpdate<"payments">
+): Promise<void> {
+  const adminSupabase = createAdminSupabaseClient();
+  const { data: existing, error: fetchErr } = await adminSupabase
+    .from("payments")
+    .select("id")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (fetchErr) {
+    throw new Error(`Failed to inspect payment record: ${fetchErr.message}`);
+  }
+
+  if (existing) {
+    const { error: updErr } = await adminSupabase
+      .from("payments")
+      .update(values)
+      .eq("id", existing.id);
+
+    if (updErr) {
+      throw new Error(`Failed to update payment record: ${updErr.message}`);
+    }
+    return;
+  }
+
+  const { data: orderRow, error: orderErr } = await adminSupabase
+    .from("orders")
+    .select("total_centavos, currency")
+    .eq("id", orderId)
+    .single();
+
+  if (orderErr || !orderRow) {
+    throw new Error(
+      orderErr?.message ?? "Order not found when creating payment record."
+    );
+  }
+
+  const { error: insErr } = await adminSupabase.from("payments").insert({
+    order_id: orderId,
+    amount_centavos: orderRow.total_centavos,
+    currency: orderRow.currency,
+    provider: values.provider ?? "gcash_qr",
+    payment_method: values.payment_method ?? "gcash_qr",
+    payment_method_type: values.payment_method_type ?? "gcash_qr",
+    status: values.status ?? "pending_verification",
+    gcash_reference_number: values.gcash_reference_number ?? null,
+    gcash_receipt_url: values.gcash_receipt_url ?? null,
+  });
+
+  if (insErr) {
+    throw new Error(`Failed to create payment record: ${insErr.message}`);
+  }
+}
+
+export async function markOrderAsGcashQr(orderId: string): Promise<void> {
+  await upsertOrderPaymentRecord(orderId, {
+    payment_method: "gcash_qr",
+    provider: "gcash_qr",
+    payment_method_type: "gcash_qr",
+    status: "pending_verification",
+  });
+}
+
+export async function submitGcashPaymentProof(params: {
+  userId?: string | null;
+  guestToken?: string | null;
+  orderId: string;
+  referenceNumber: string;
+  receiptUrl?: string | null;
+}): Promise<void> {
+  const order = params.userId
+    ? await getCustomerOrderById(params.userId, params.orderId)
+    : params.guestToken
+      ? await getGuestOrderByToken(params.orderId, params.guestToken)
+      : null;
+  if (!order) {
+    throw new Error("Order not found.");
+  }
+  if (
+    order.order_status === "cancelled" ||
+    (order.payment_status !== "unpaid" &&
+      order.payment_status !== "pending_verification" &&
+      order.payment_status !== "failed")
+  ) {
+    throw new Error("This order is no longer awaiting GCash payment.");
+  }
+
+  const paymentUpdate: TablesUpdate<"payments"> = {
+    payment_method: "gcash_qr",
+    provider: "gcash_qr",
+    payment_method_type: "gcash_qr",
+    status: "pending_verification",
+    gcash_reference_number: params.referenceNumber,
+  };
+  if (params.receiptUrl) {
+    paymentUpdate.gcash_receipt_url = params.receiptUrl;
+  }
+
+  await upsertOrderPaymentRecord(params.orderId, paymentUpdate);
+
+  const adminSupabase = createAdminSupabaseClient();
+  const { error: ordErr } = await adminSupabase
+    .from("orders")
+    .update({ payment_status: "pending_verification" })
+    .eq("id", params.orderId);
+
+  if (ordErr) {
+    throw new Error(`Failed to update order status: ${ordErr.message}`);
+  }
+}
+
+export async function verifyGcashOrderPayment(
+  orderId: string,
+  adminUserId: string
+): Promise<boolean> {
+  const adminSupabase = createAdminSupabaseClient();
+  const { data, error } = await adminSupabase.rpc("confirm_order_payment", {
+    p_order_id: orderId,
+    p_webhook_event_id: `gcash-verify-${orderId}-${adminUserId}`,
+    p_payment_intent_id: undefined,
+    p_payment_method_type: "gcash_qr",
+  });
+
+  if (error) {
+    throw new Error(`Failed to verify GCash payment: ${error.message}`);
+  }
+  if (!data) {
+    throw new Error(
+      "Order could not be verified (it may already be paid or cancelled)."
+    );
+  }
+  return true;
+}
+
+export async function rejectGcashOrderPayment(
+  orderId: string,
+  reason = "GCash payment rejected by admin"
+): Promise<boolean> {
+  const adminSupabase = createAdminSupabaseClient();
+  const { data, error } = await adminSupabase.rpc("release_order_reservation", {
+    p_order_id: orderId,
+    p_new_payment_status: "failed",
+    p_reason: reason,
+  });
+
+  if (error) {
+    throw new Error(`Failed to reject GCash payment: ${error.message}`);
+  }
+  if (!data) {
+    throw new Error(
+      "Order reservation could not be cancelled (it may already be processed)."
+    );
+  }
+  return true;
+}
+
+export async function findExpiredGcashOrderIds(
+  nowMs: number = Date.now()
+): Promise<string[]> {
+  const adminSupabase = createAdminSupabaseClient();
+  const { data, error } = await adminSupabase
+    .from("orders")
+    .select(
+      `
+      id,
+      order_status,
+      payment_status,
+      created_at,
+      payments(payment_method)
+    `
+    )
+    .eq("order_status", "pending")
+    .eq("payment_status", "pending_verification");
+
+  if (error) {
+    throw new Error(`Failed to check expired GCash orders: ${error.message}`);
+  }
+
+  return filterExpiredGcashOrderIds(
+    (data ?? []).map((row) => {
+      const payment = Array.isArray(row.payments)
+        ? row.payments[0]
+        : row.payments;
+      return {
+        id: row.id,
+        order_status: row.order_status as OrderStatus,
+        payment_status: row.payment_status as PaymentStatus,
+        payment_method:
+          (payment?.payment_method as PaymentMethod | undefined) ?? "gcash_qr",
+        created_at: row.created_at,
+      };
+    }),
+    nowMs
+  );
+}
+
+export async function releaseExpiredGcashReservations(
+  explicitOrderIds?: ReadonlyArray<string>
+): Promise<{ releasedCount: number; failedCount: number }> {
+  const orderIds = explicitOrderIds ?? (await findExpiredGcashOrderIds());
+  if (orderIds.length === 0) {
+    return { releasedCount: 0, failedCount: 0 };
+  }
+
+  const adminSupabase = createAdminSupabaseClient();
+  let releasedCount = 0;
+  let failedCount = 0;
+
+  for (const orderId of orderIds) {
+    try {
+      const { data, error } = await adminSupabase.rpc(
+        "release_order_reservation",
+        {
+          p_order_id: orderId,
+          p_new_payment_status: "expired",
+          p_reason: "GCash reservation expired (>24h)",
+        }
+      );
+
+      if (error || !data) {
+        failedCount += 1;
+      } else {
+        releasedCount += 1;
+      }
+    } catch {
+      failedCount += 1;
+    }
+  }
+
+  return { releasedCount, failedCount };
 }

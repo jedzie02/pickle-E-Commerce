@@ -32,6 +32,7 @@ describe("Stripe webhook idempotency & refund invariants", () => {
       data: {
         object: {
           id: "cs_no_pi",
+          payment_status: "paid",
           payment_intent: null,
           payment_method_types: ["card"],
           metadata: { order_id: "order-99" },

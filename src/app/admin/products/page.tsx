@@ -1,15 +1,26 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
-import { listAdminProducts } from "@/lib/services/product.service";
+import {
+  aggregateStockBySkillLevel,
+  listAdminProducts,
+} from "@/lib/services/product.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function AdminProductsContent() {
   await io();
   const products = await listAdminProducts();
+  const skillStockTotals = aggregateStockBySkillLevel(
+    products.map((p) => ({
+      skillLevel: p.skill_level,
+      availableStock: p.total_available_stock,
+      isActive: p.is_active,
+    }))
+  );
 
   return (
     <div className="space-y-6">
@@ -23,6 +34,21 @@ async function AdminProductsContent() {
         <Link href="/admin/products/new">
           <Button>Add Product</Button>
         </Link>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-xs">
+        <span className="font-semibold text-neutral-700">
+          Active Paddle Stock by Skill Level:
+        </span>
+        <Badge variant="outline" className="font-mono tabular-nums">
+          Beginner: {skillStockTotals.beginner}
+        </Badge>
+        <Badge variant="outline" className="font-mono tabular-nums">
+          Intermediate: {skillStockTotals.intermediate}
+        </Badge>
+        <Badge variant="outline" className="font-mono tabular-nums">
+          Advanced / Pro: {skillStockTotals.advanced}
+        </Badge>
       </div>
 
       <Card>

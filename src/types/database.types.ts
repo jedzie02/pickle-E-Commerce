@@ -182,6 +182,8 @@ export type Database = {
           currency: string
           customer_notes: string | null
           delivered_at: string | null
+          guest_access_token: string | null
+          guest_email: string | null
           id: string
           order_number: string
           order_status: string
@@ -196,7 +198,7 @@ export type Database = {
           total_centavos: number
           tracking_number: string | null
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -205,6 +207,8 @@ export type Database = {
           currency?: string
           customer_notes?: string | null
           delivered_at?: string | null
+          guest_access_token?: string | null
+          guest_email?: string | null
           id?: string
           order_number: string
           order_status?: string
@@ -219,7 +223,7 @@ export type Database = {
           total_centavos: number
           tracking_number?: string | null
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           cancelled_at?: string | null
@@ -227,6 +231,8 @@ export type Database = {
           currency?: string
           customer_notes?: string | null
           delivered_at?: string | null
+          guest_access_token?: string | null
+          guest_email?: string | null
           id?: string
           order_number?: string
           order_status?: string
@@ -241,7 +247,7 @@ export type Database = {
           total_centavos?: number
           tracking_number?: string | null
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -258,9 +264,12 @@ export type Database = {
           amount_centavos: number
           created_at: string
           currency: string
+          gcash_receipt_url: string | null
+          gcash_reference_number: string | null
           id: string
           last_webhook_event_id: string | null
           order_id: string
+          payment_method: "stripe" | "gcash_qr"
           payment_method_type: string | null
           processed_event_ids: string[]
           provider: string
@@ -275,9 +284,12 @@ export type Database = {
           amount_centavos: number
           created_at?: string
           currency?: string
+          gcash_receipt_url?: string | null
+          gcash_reference_number?: string | null
           id?: string
           last_webhook_event_id?: string | null
           order_id: string
+          payment_method?: "stripe" | "gcash_qr"
           payment_method_type?: string | null
           processed_event_ids?: string[]
           provider?: string
@@ -291,9 +303,12 @@ export type Database = {
           amount_centavos?: number
           created_at?: string
           currency?: string
+          gcash_receipt_url?: string | null
+          gcash_reference_number?: string | null
           id?: string
           last_webhook_event_id?: string | null
           order_id?: string
+          payment_method?: "stripe" | "gcash_qr"
           payment_method_type?: string | null
           processed_event_ids?: string[]
           provider?: string
@@ -423,6 +438,8 @@ export type Database = {
           is_active: boolean
           is_featured: boolean
           name: string
+          playstyle: "power" | "control" | "all_court" | null
+          skill_level: "beginner" | "intermediate" | "advanced" | null
           slug: string
           updated_at: string
         }
@@ -437,6 +454,8 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           name: string
+          playstyle?: "power" | "control" | "all_court" | null
+          skill_level?: "beginner" | "intermediate" | "advanced" | null
           slug: string
           updated_at?: string
         }
@@ -450,6 +469,8 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           name?: string
+          playstyle?: "power" | "control" | "all_court" | null
+          skill_level?: "beginner" | "intermediate" | "advanced" | null
           slug?: string
           updated_at?: string
         }
@@ -490,6 +511,43 @@ export type Database = {
           id?: string
           phone?: string | null
           role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      store_settings: {
+        Row: {
+          free_shipping_threshold_centavos: number
+          gcash_account_name: string | null
+          gcash_account_number: string | null
+          gcash_enabled: boolean
+          gcash_qr_url: string | null
+          id: string
+          metro_manila_shipping_centavos: number
+          provincial_shipping_centavos: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          free_shipping_threshold_centavos?: number
+          gcash_account_name?: string | null
+          gcash_account_number?: string | null
+          gcash_enabled?: boolean
+          gcash_qr_url?: string | null
+          id?: string
+          metro_manila_shipping_centavos?: number
+          provincial_shipping_centavos?: number
+          updated_at?: string
+        }
+        Update: {
+          free_shipping_threshold_centavos?: number
+          gcash_account_name?: string | null
+          gcash_account_number?: string | null
+          gcash_enabled?: boolean
+          gcash_qr_url?: string | null
+          id?: string
+          metro_manila_shipping_centavos?: number
+          provincial_shipping_centavos?: number
           updated_at?: string
         }
         Relationships: []
@@ -568,11 +626,13 @@ export type Database = {
       create_order_with_reservation: {
         Args: {
           p_customer_notes: string
+          p_guest_access_token?: string | null
+          p_guest_email?: string | null
           p_items: Json
           p_order_number: string
           p_shipping_address: Json
           p_shipping_fee_centavos: number
-          p_user_id: string
+          p_user_id: string | null
         }
         Returns: string
       }

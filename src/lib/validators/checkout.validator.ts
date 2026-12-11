@@ -33,6 +33,38 @@ export const checkoutSubmitSchema = z.object({
   shippingAddress: shippingAddressSchema,
   saveAddress: z.boolean().optional(),
   customerNotes: z.string().trim().max(500).optional().or(z.literal("")),
+  paymentMethod: z.enum(["stripe", "gcash_qr"]).default("stripe"),
+  guestEmail: z
+    .string()
+    .trim()
+    .email("Please enter a valid email address for order confirmation.")
+    .max(200)
+    .optional()
+    .or(z.literal("")),
+});
+
+export const gcashSubmissionSchema = z.object({
+  orderId: z.string().uuid("Invalid order ID."),
+  referenceNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{13}$/, "GCash reference number must be exactly 13 digits."),
+  guestToken: z.string().trim().min(32).max(128).optional().or(z.literal("")),
+});
+
+export const trackOrderLookupSchema = z.object({
+  orderNumber: z
+    .string()
+    .trim()
+    .min(4, "Please enter your order number.")
+    .max(40),
+  email: z
+    .string()
+    .trim()
+    .email("Please enter the email address used at checkout.")
+    .max(200),
 });
 
 export type CheckoutSubmitInput = z.infer<typeof checkoutSubmitSchema>;
+export type GcashSubmissionInput = z.infer<typeof gcashSubmissionSchema>;
+export type TrackOrderLookupInput = z.infer<typeof trackOrderLookupSchema>;

@@ -97,6 +97,38 @@ export function ProductForm({
             </div>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-skill-level">Skill Level</Label>
+              <select
+                id="prod-skill-level"
+                name="skillLevel"
+                defaultValue={product?.skill_level ?? ""}
+                className="flex h-10 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              >
+                <option value="">Not specified (Non-paddle / General)</option>
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced / Pro</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-playstyle">Playstyle</Label>
+              <select
+                id="prod-playstyle"
+                name="playstyle"
+                defaultValue={product?.playstyle ?? ""}
+                className="flex h-10 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              >
+                <option value="">Not specified (Non-paddle / General)</option>
+                <option value="power">Power</option>
+                <option value="control">Control</option>
+                <option value="all_court">All-Court</option>
+              </select>
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="prod-desc">Description</Label>
             <textarea

@@ -1,3 +1,7 @@
+export type SkillLevel = "beginner" | "intermediate" | "advanced";
+
+export type Playstyle = "power" | "control" | "all_court";
+
 export type UserRole = "customer" | "admin";
 
 export type OrderStatus =
@@ -7,8 +11,11 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
+export type PaymentMethod = "stripe" | "gcash_qr";
+
 export type PaymentStatus =
   | "unpaid"
+  | "pending_verification"
   | "paid"
   | "failed"
   | "expired"
@@ -53,6 +60,8 @@ export interface Product {
   brand: string | null;
   description: string | null;
   base_price_centavos: number;
+  skill_level: SkillLevel | null;
+  playstyle: Playstyle | null;
   is_active: boolean;
   is_featured: boolean;
   created_at: string;
@@ -126,12 +135,16 @@ export interface ProductFilterInput {
   minPriceCentavos?: number;
   maxPriceCentavos?: number;
   inStockOnly?: boolean;
+  skillLevel?: SkillLevel;
+  playstyle?: Playstyle;
 }
 
 export interface CreateOrderInput {
   items: CartLineInput[];
   shippingAddress: ShippingAddressInput;
   customerNotes?: string;
+  paymentMethod?: PaymentMethod;
+  guestEmail?: string;
 }
 
 export interface OrderItem {
@@ -151,7 +164,9 @@ export interface OrderItem {
 export interface OrderRecord {
   id: string;
   order_number: string;
-  user_id: string;
+  user_id: string | null;
+  guest_email?: string | null;
+  guest_access_token?: string | null;
   order_status: OrderStatus;
   payment_status: PaymentStatus;
   subtotal_centavos: number;
@@ -173,6 +188,21 @@ export interface OrderRecord {
 
 export interface OrderWithItems extends OrderRecord {
   items: OrderItem[];
+  payment_method?: PaymentMethod;
+  gcash_reference_number?: string | null;
+  gcash_receipt_url?: string | null;
+}
+
+export interface StoreSettings {
+  id: "default";
+  gcash_enabled: boolean;
+  gcash_account_name: string | null;
+  gcash_account_number: string | null;
+  gcash_qr_url: string | null;
+  metro_manila_shipping_centavos: number;
+  provincial_shipping_centavos: number;
+  free_shipping_threshold_centavos: number;
+  updated_at: string;
 }
 
 export interface InventoryTransaction {

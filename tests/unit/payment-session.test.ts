@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildStripeLineItems,
   computeCheckoutExpiryUnixSeconds,
+  resolveSiteUrl,
 } from "@/lib/services/payment.service";
 import type { OrderWithItems } from "@/types/domain.types";
 
@@ -82,5 +83,37 @@ describe("computeCheckoutExpiryUnixSeconds", () => {
   it("sets Stripe session expiration 30 minutes ahead", () => {
     const nowMs = 1_700_000_000_000;
     expect(computeCheckoutExpiryUnixSeconds(nowMs)).toBe(1_700_001_800);
+  });
+});
+
+describe("resolveSiteUrl", () => {
+  it("throws in production when NEXT_PUBLIC_SITE_URL is missing or points to localhost", () => {
+    expect(() => resolveSiteUrl({ NODE_ENV: "production" })).toThrow(
+      "Missing or invalid NEXT_PUBLIC_SITE_URL in production environment."
+    );
+    expect(() =>
+      resolveSiteUrl({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      })
+    ).toThrow("Missing or invalid NEXT_PUBLIC_SITE_URL in production environment.");
+    expect(() =>
+      resolveSiteUrl({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3000",
+      })
+    ).toThrow("Missing or invalid NEXT_PUBLIC_SITE_URL in production environment.");
+  });
+
+  it("normalizes trailing slashes for valid production URLs and falls back in non-production", () => {
+    expect(
+      resolveSiteUrl({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_SITE_URL: "https://shop.dinkandsmash.ph/",
+      })
+    ).toBe("https://shop.dinkandsmash.ph");
+    expect(resolveSiteUrl({ NODE_ENV: "development" })).toBe(
+      "http://localhost:3000"
+    );
   });
 });

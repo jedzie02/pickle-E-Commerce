@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { buildOrdersCsv } from "@/lib/csv-export";
 import type { AdminOrderListRow } from "@/lib/services/order.service";
 import type { AdminOrderViewFilter } from "@/lib/validators/order.validator";
 import { formatPhp } from "@/lib/utils/currency";
+import { CsvDownloadButton } from "@/components/admin/CsvDownloadButton";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -17,17 +20,28 @@ const TABS: Array<{ key: AdminOrderViewFilter; label: string }> = [
 export function OrdersTable({
   orders,
   activeView,
+  activePaymentFilter,
+  pendingVerificationCount = 0,
   query,
 }: {
   orders: AdminOrderListRow[];
   activeView: AdminOrderViewFilter;
+  activePaymentFilter?: "pending_verification";
+  pendingVerificationCount?: number;
   query: string;
 }) {
+  const pendingVerificationHref = query
+    ? `/admin/orders?payment=pending_verification&q=${encodeURIComponent(query)}`
+    : "/admin/orders?payment=pending_verification";
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {TABS.map((tab) => {
+            const isTabActive =
+              activePaymentFilter !== "pending_verification" &&
+              activeView === tab.key;
             const href = query
               ? `/admin/orders?view=${tab.key}&q=${encodeURIComponent(query)}`
               : `/admin/orders?view=${tab.key}`;
@@ -36,7 +50,7 @@ export function OrdersTable({
                 key={tab.key}
                 href={href}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                  activeView === tab.key
+                  isTabActive
                     ? "bg-emerald-700 text-white"
                     : "border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"
                 }`}
@@ -45,20 +59,55 @@ export function OrdersTable({
               </Link>
             );
           })}
+
+          <Link
+            href={pendingVerificationHref}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+              activePaymentFilter === "pending_verification"
+                ? "bg-emerald-700 text-white"
+                : "border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"
+            }`}
+          >
+            <span>Pending Verification</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                activePaymentFilter === "pending_verification"
+                  ? "bg-[#C8E636] text-[#0E2439]"
+                  : "bg-neutral-200 text-neutral-800"
+              }`}
+            >
+              {pendingVerificationCount}
+            </span>
+          </Link>
         </div>
 
-        <form action="/admin/orders" method="GET" className="flex gap-2">
-          <input type="hidden" name="view" value={activeView} />
-          <input
-            name="q"
-            defaultValue={query}
-            placeholder="Search order # or customer..."
-            className="h-9 rounded-md border border-neutral-300 bg-white px-3 text-sm"
+        <div className="flex flex-wrap items-center gap-2">
+          <form action="/admin/orders" method="GET" className="flex gap-2">
+            {activePaymentFilter === "pending_verification" ? (
+              <input
+                type="hidden"
+                name="payment"
+                value="pending_verification"
+              />
+            ) : (
+              <input type="hidden" name="view" value={activeView} />
+            )}
+            <input
+              name="q"
+              defaultValue={query}
+              placeholder="Search order # or customer..."
+              className="h-9 rounded-md border border-neutral-300 bg-white px-3 text-sm"
+            />
+            <Button type="submit" size="sm" variant="outline">
+              Search
+            </Button>
+          </form>
+          <CsvDownloadButton
+            csvContent={buildOrdersCsv(orders)}
+            filename="dink-smash-orders.csv"
+            disabled={orders.length === 0}
           />
-          <Button type="submit" size="sm" variant="outline">
-            Search
-          </Button>
-        </form>
+        </div>
       </div>
 
       <Card>
@@ -100,18 +149,32 @@ export function OrdersTable({
                       </td>
                       <td className="py-3 pr-4 capitalize">{ord.order_status}</td>
                       <td className="py-3 pr-4">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                            ord.payment_status === "paid"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : ord.payment_status === "refunded" ||
-                                  ord.payment_status === "partially_refunded"
-                                ? "bg-amber-100 text-amber-800"
-                                : "bg-neutral-200 text-neutral-700"
-                          }`}
-                        >
-                          {ord.payment_status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                              ord.payment_status === "paid"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : ord.payment_status === "pending_verification"
+                                  ? "bg-[#C8E636]/50 text-[#0E2439]"
+                                  : ord.payment_status === "refunded" ||
+                                      ord.payment_status === "partially_refunded"
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-neutral-200 text-neutral-700"
+                            }`}
+                          >
+                            {ord.payment_status.replaceAll("_", " ")}
+                          </span>
+                          {ord.payment_method === "gcash_qr" ? (
+                            <Badge variant="outline" className="text-[11px]">
+                              GCash QR
+                            </Badge>
+                          ) : null}
+                        </div>
+                        {ord.gcash_reference_number ? (
+                          <div className="mt-1 font-mono text-[11px] text-neutral-500">
+                            Ref: {ord.gcash_reference_number}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="py-3 pr-4 font-medium">
                         {formatPhp(ord.total_centavos)}

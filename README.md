@@ -34,9 +34,16 @@ STRIPE_WEBHOOK_SECRET=whsec_...
 
 ---
 
+## Documentation
+
+- **[Full Project Documentation](docs/PROJECT_DOCS.md)** — Complete guide covering architecture, routes, services, database schema, checkout/payment/webhook flows, Next.js 16 conventions, and deployment checklist.
+- **[Implementation Plan](docs/superpowers/plans/2026-12-08-pickleball-ecommerce.md)** — Original 14-phase build plan.
+
+---
+
 ## Database Setup (Supabase)
 
-Run the SQL migrations in `supabase/migrations/` in exact numeric order (`0001` through `0006`):
+Run the SQL migrations in `supabase/migrations/` in exact numeric order (`0001` through `0007`):
 
 1. `0001_initial_schema.sql` — 10 core tables + `handle_new_user()` profile trigger
 2. `0002_rls_policies.sql` — RLS policies on all 10 tables
@@ -44,6 +51,7 @@ Run the SQL migrations in `supabase/migrations/` in exact numeric order (`0001` 
 4. `0004_security_and_index_hardening.sql` — `private.is_admin()` isolation, locked `SECURITY DEFINER` RPCs, FK indexes
 5. `0005_data_api_grants.sql` — least-privilege Data API grants for `anon`, `authenticated`, `service_role`
 6. `0006_storage_bucket.sql` — public `product-images` bucket (5 MB JPEG/PNG/WebP limit) + admin-only write policies
+7. `0007_webhook_idempotency_and_restock_rpc.sql` — webhook event idempotency (`processed_event_ids`) + atomic `restock_cancelled_order_items` RPC
 
 ### Promoting an Admin User
 

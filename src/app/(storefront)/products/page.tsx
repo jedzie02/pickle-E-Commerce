@@ -2,9 +2,13 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { listCategories } from "@/lib/services/category.service";
 import {
+  getSkillLevelStockTotals,
+  listQuizPaddles,
   listStorefrontProducts,
   normalizeProductFilters,
 } from "@/lib/services/product.service";
+import { PaddleDiscoveryFilters } from "@/components/storefront/PaddleDiscoveryFilters";
+import { PaddleQuiz } from "@/components/storefront/PaddleQuiz";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductFilters } from "@/components/storefront/ProductFilters";
 
@@ -18,24 +22,42 @@ async function ProductsCatalog({
     minPrice?: string;
     maxPrice?: string;
     inStock?: string;
+    level?: string;
+    playstyle?: string;
   }>;
 }) {
   await io();
   const raw = await searchParams;
   const filters = normalizeProductFilters(raw);
-  const [categories, products] = await Promise.all([
+  const [categories, products, skillLevelStock, quizPaddles] = await Promise.all([
     listCategories({ activeOnly: true }),
     listStorefrontProducts(filters),
+    getSkillLevelStockTotals(),
+    listQuizPaddles(),
   ]);
 
   return (
     <div className="space-y-6">
+      <PaddleQuiz paddles={quizPaddles} />
+
+      <PaddleDiscoveryFilters
+        activeLevel={filters.skillLevel}
+        activePlaystyle={filters.playstyle}
+        skillLevelStock={skillLevelStock}
+        currentQuery={filters.query}
+        currentCategory={filters.categorySlug}
+        currentSort={filters.sort}
+        currentInStock={Boolean(filters.inStockOnly)}
+      />
+
       <ProductFilters
         categories={categories}
         initialQuery={filters.query ?? ""}
         initialCategory={filters.categorySlug ?? ""}
         initialSort={filters.sort ?? "newest"}
         initialInStock={Boolean(filters.inStockOnly)}
+        initialLevel={filters.skillLevel}
+        initialPlaystyle={filters.playstyle}
       />
 
       {products.length === 0 ? (
@@ -49,8 +71,8 @@ async function ProductsCatalog({
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {products.map((product, index) => (
+            <ProductCard key={product.id} product={product} index={index} />
           ))}
         </div>
       )}
@@ -68,10 +90,12 @@ export default function ProductsPage({
     minPrice?: string;
     maxPrice?: string;
     inStock?: string;
+    level?: string;
+    playstyle?: string;
   }>;
 }) {
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6">
+    <main className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-10 sm:px-8 lg:px-12">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-neutral-900">
           Pickleball Equipment Catalog

@@ -36,6 +36,7 @@ export async function listCustomersWithStats(): Promise<CustomerSummary[]> {
   >();
 
   for (const ord of orders ?? []) {
+    if (!ord.user_id) continue;
     const cur = statsMap.get(ord.user_id) ?? {
       orderCount: 0,
       totalSpentCentavos: 0,

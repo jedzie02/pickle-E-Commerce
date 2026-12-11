@@ -1,17 +1,26 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/services/auth.service";
 import {
   getAvailableStock,
   safeReleaseExpiredReservations,
 } from "@/lib/services/inventory.service";
+import type { QuizPaddleCandidate } from "@/lib/paddle-quiz";
 import { pesosToCentavos } from "@/lib/utils/currency";
 import { slugify } from "@/lib/utils/slug";
-import type { ProductInput, VariantInput } from "@/lib/validators/catalog.validator";
+import {
+  PLAYSTYLE_VALUES,
+  SKILL_LEVEL_VALUES,
+  type ProductInput,
+  type VariantInput,
+} from "@/lib/validators/catalog.validator";
 import type {
+  Playstyle,
   Product,
   ProductFilterInput,
   ProductImage,
   ProductVariant,
+  SkillLevel,
 } from "@/types/domain.types";
 import type { TablesUpdate } from "@/types/database.types";
 
@@ -32,12 +41,15 @@ export interface StorefrontProductCard {
   name: string;
   slug: string;
   brand: string | null;
+  description: string | null;
   categoryName: string;
   categorySlug: string;
   displayPriceCentavos: number;
   primaryImageUrl: string | null;
   totalAvailableStock: number;
   isFeatured: boolean;
+  skillLevel?: SkillLevel | null;
+  playstyle?: Playstyle | null;
 }
 
 export interface StorefrontProductDetail {
@@ -48,7 +60,67 @@ export interface StorefrontProductDetail {
   variants: ProductVariant[];
 }
 
+export interface HeroSpotlightPick {
+  product: StorefrontProductCard;
+  isBestSeller: boolean;
+}
+
+function isPaddleProduct(product: {
+  skillLevel?: SkillLevel | null;
+  playstyle?: Playstyle | null;
+  categorySlug: string;
+  categoryName: string;
+}): boolean {
+  return (
+    product.skillLevel != null ||
+    product.playstyle != null ||
+    product.categorySlug.includes("paddle") ||
+    product.categoryName.toLowerCase().includes("paddle")
+  );
+}
+
+/**
+ * Picks the hero spotlight product: prefers in-stock paddles ordered by paid
+ * units sold, falling back to a featured/in-stock paddle when no sales exist.
+ */
+export function selectHeroSpotlightPaddle(
+  products: ReadonlyArray<StorefrontProductCard>,
+  soldQtyByProductId: ReadonlyMap<string, number>
+): HeroSpotlightPick | null {
+  if (products.length === 0) {
+    return null;
+  }
+
+  const paddles = products.filter((p) => isPaddleProduct(p));
+  const categoryPool = paddles.length > 0 ? paddles : products;
+  const inStockPool = categoryPool.filter((p) => p.totalAvailableStock > 0);
+  const candidates = inStockPool.length > 0 ? inStockPool : categoryPool;
+
+  let bestSeller: StorefrontProductCard | null = null;
+  let bestQty = 0;
+
+  for (const candidate of candidates) {
+    const qty = soldQtyByProductId.get(candidate.id) ?? 0;
+    if (
+      qty > bestQty ||
+      (qty > 0 && qty === bestQty && candidate.isFeatured && !bestSeller?.isFeatured)
+    ) {
+      bestSeller = candidate;
+      bestQty = qty;
+    }
+  }
+
+  if (bestSeller && bestQty > 0) {
+    return { product: bestSeller, isBestSeller: true };
+  }
+
+  const fallback = candidates.find((p) => p.isFeatured) ?? candidates[0];
+  return { product: fallback, isBestSeller: false };
+}
+
 const VALID_SORTS = new Set(["newest", "price_asc", "price_desc"]);
+const VALID_SKILL_LEVELS = new Set<string>(SKILL_LEVEL_VALUES);
+const VALID_PLAYSTYLES = new Set<string>(PLAYSTYLE_VALUES);
 
 export function normalizeProductFilters(raw: {
   q?: string;
@@ -57,10 +129,24 @@ export function normalizeProductFilters(raw: {
   minPrice?: string;
   maxPrice?: string;
   inStock?: string;
+  level?: string;
+  playstyle?: string;
 }): ProductFilterInput {
   const sort = raw.sort && VALID_SORTS.has(raw.sort)
     ? (raw.sort as ProductFilterInput["sort"])
     : "newest";
+
+  const rawLevel = raw.level?.trim();
+  const skillLevel =
+    rawLevel && VALID_SKILL_LEVELS.has(rawLevel)
+      ? (rawLevel as SkillLevel)
+      : undefined;
+
+  const rawPlaystyle = raw.playstyle?.trim();
+  const playstyle =
+    rawPlaystyle && VALID_PLAYSTYLES.has(rawPlaystyle)
+      ? (rawPlaystyle as Playstyle)
+      : undefined;
 
   const minNum = raw.minPrice ? Number(raw.minPrice) : Number.NaN;
   const maxNum = raw.maxPrice ? Number(raw.maxPrice) : Number.NaN;
@@ -74,6 +160,8 @@ export function normalizeProductFilters(raw: {
     maxPriceCentavos:
       Number.isFinite(maxNum) && maxNum >= 0 ? pesosToCentavos(maxNum) : undefined,
     inStockOnly: raw.inStock === "true",
+    skillLevel,
+    playstyle,
   };
 }
 
@@ -153,6 +241,8 @@ export async function listAdminProducts(): Promise<ProductWithCategory[]> {
       brand: row.brand,
       description: row.description,
       base_price_centavos: row.base_price_centavos,
+      skill_level: row.skill_level,
+      playstyle: row.playstyle,
       is_active: row.is_active,
       is_featured: row.is_featured,
       created_at: row.created_at,
@@ -234,6 +324,8 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       brand: input.brand ? input.brand : null,
       description: input.description ? input.description : null,
       base_price_centavos: priceCentavos,
+      skill_level: input.skillLevel ? input.skillLevel : null,
+      playstyle: input.playstyle ? input.playstyle : null,
       is_active: input.isActive,
       is_featured: input.isFeatured,
     })
@@ -282,6 +374,12 @@ export async function updateProduct(
   }
   if (input.basePricePesos !== undefined) {
     patch.base_price_centavos = pesosToCentavos(input.basePricePesos);
+  }
+  if (input.skillLevel !== undefined) {
+    patch.skill_level = input.skillLevel ? input.skillLevel : null;
+  }
+  if (input.playstyle !== undefined) {
+    patch.playstyle = input.playstyle ? input.playstyle : null;
   }
   if (input.isActive !== undefined) patch.is_active = input.isActive;
   if (input.isFeatured !== undefined) patch.is_featured = input.isFeatured;
@@ -336,6 +434,20 @@ export function computeVariantStockDelta(
   return nextStock - previousStock;
 }
 
+function formatVariantDbError(
+  error: { code?: string; message?: string } | null,
+  sku: string,
+  fallback: string
+): string {
+  if (
+    error?.code === "23505" ||
+    error?.message?.includes("product_variants_sku_key")
+  ) {
+    return `A variant with SKU "${sku}" already exists. Please enter a unique SKU.`;
+  }
+  return error?.message ?? fallback;
+}
+
 export async function upsertVariant(
   productId: string,
   input: VariantInput
@@ -378,7 +490,9 @@ export async function upsertVariant(
       .single();
 
     if (error || !data) {
-      throw new Error(error?.message ?? "Failed to update variant.");
+      throw new Error(
+        formatVariantDbError(error, input.sku, "Failed to update variant.")
+      );
     }
 
     const delta = computeVariantStockDelta(
@@ -418,7 +532,9 @@ export async function upsertVariant(
     .single();
 
   if (error || !data) {
-    throw new Error(error?.message ?? "Failed to create variant.");
+    throw new Error(
+      formatVariantDbError(error, input.sku, "Failed to create variant.")
+    );
   }
 
   const initialDelta = computeVariantStockDelta(0, input.stockQuantity);
@@ -578,6 +694,150 @@ export async function deleteProductImage(imageId: string): Promise<void> {
   }
 }
 
+export type SkillLevelStockTotals = Record<SkillLevel, number>;
+
+export function aggregateStockBySkillLevel(
+  items: ReadonlyArray<{
+    skillLevel?: SkillLevel | null;
+    availableStock: number;
+    isActive?: boolean;
+  }>
+): SkillLevelStockTotals {
+  const totals: SkillLevelStockTotals = {
+    beginner: 0,
+    intermediate: 0,
+    advanced: 0,
+  };
+
+  for (const item of items) {
+    if (item.isActive === false || !item.skillLevel) continue;
+    if (item.skillLevel in totals) {
+      totals[item.skillLevel] += Math.max(0, item.availableStock);
+    }
+  }
+
+  return totals;
+}
+
+export async function getSkillLevelStockTotals(): Promise<SkillLevelStockTotals> {
+  const supabase = await createServerSupabaseClient();
+  await safeReleaseExpiredReservations();
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(
+      `
+      skill_level,
+      is_active,
+      categories!inner(is_active),
+      product_variants(stock_quantity, reserved_quantity, is_active)
+    `
+    )
+    .eq("is_active", true)
+    .eq("categories.is_active", true)
+    .not("skill_level", "is", null);
+
+  if (error) {
+    throw new Error(`Failed to load skill-level stock totals: ${error.message}`);
+  }
+
+  return aggregateStockBySkillLevel(
+    (data ?? []).map((row) => {
+      const availableStock = (row.product_variants ?? [])
+        .filter((v) => v.is_active)
+        .reduce((sum, v) => sum + getAvailableStock(v), 0);
+
+      return {
+        skillLevel: row.skill_level,
+        availableStock,
+        isActive: row.is_active,
+      };
+    })
+  );
+}
+
+export async function listQuizPaddles(): Promise<QuizPaddleCandidate[]> {
+  const supabase = await createServerSupabaseClient();
+  await safeReleaseExpiredReservations();
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(
+      `
+      id,
+      name,
+      slug,
+      brand,
+      skill_level,
+      playstyle,
+      categories!inner(name, slug, is_active),
+      product_images(public_url, is_primary, sort_order),
+      product_variants(id, sku, title, options, price_centavos, stock_quantity, reserved_quantity, is_active)
+    `
+    )
+    .eq("is_active", true)
+    .eq("categories.is_active", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to load paddles for quiz: ${error.message}`);
+  }
+
+  const all = (data ?? []).map((row) => {
+    const sortedImages = [...(row.product_images ?? [])].sort((a, b) => {
+      if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
+      return a.sort_order - b.sort_order;
+    });
+
+    const variants = (row.product_variants ?? [])
+      .filter((v) => v.is_active)
+      .map((v) => {
+        const opts =
+          typeof v.options === "object" &&
+          v.options !== null &&
+          !Array.isArray(v.options)
+            ? (v.options as Record<string, string>)
+            : {};
+        return {
+          id: v.id,
+          sku: v.sku,
+          title: v.title,
+          priceCentavos: v.price_centavos,
+          availableStock: getAvailableStock(v),
+          gripSize: opts.grip_size?.trim() || null,
+        };
+      });
+
+    return {
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      brand: row.brand,
+      categoryName: row.categories?.name ?? "Paddles",
+      categorySlug: row.categories?.slug ?? "",
+      skillLevel: row.skill_level,
+      playstyle: row.playstyle,
+      primaryImageUrl: sortedImages[0]?.public_url ?? null,
+      variants,
+    };
+  });
+
+  const paddleOnly = all.filter((p) => isPaddleProduct(p));
+
+  const source = paddleOnly.length > 0 ? paddleOnly : all;
+  return source.map((item) => ({
+    id: item.id,
+    name: item.name,
+    slug: item.slug,
+    brand: item.brand,
+    categoryName: item.categoryName,
+    skillLevel: item.skillLevel,
+    playstyle: item.playstyle,
+    primaryImageUrl: item.primaryImageUrl,
+    variants: item.variants,
+  }));
+}
+
 export async function listStorefrontProducts(
   filters: ProductFilterInput = {}
 ): Promise<StorefrontProductCard[]> {
@@ -592,7 +852,10 @@ export async function listStorefrontProducts(
       name,
       slug,
       brand,
+      description,
       base_price_centavos,
+      skill_level,
+      playstyle,
       is_featured,
       created_at,
       categories!inner(name, slug, is_active),
@@ -620,6 +883,14 @@ export async function listStorefrontProducts(
 
   if (filters.maxPriceCentavos !== undefined) {
     query = query.lte("base_price_centavos", filters.maxPriceCentavos);
+  }
+
+  if (filters.skillLevel) {
+    query = query.eq("skill_level", filters.skillLevel);
+  }
+
+  if (filters.playstyle) {
+    query = query.eq("playstyle", filters.playstyle);
   }
 
   if (filters.sort === "price_asc") {
@@ -656,12 +927,15 @@ export async function listStorefrontProducts(
       name: row.name,
       slug: row.slug,
       brand: row.brand,
+      description: row.description ?? null,
       categoryName: row.categories?.name ?? "Gear",
       categorySlug: row.categories?.slug ?? "",
       displayPriceCentavos: minVariantPrice,
       primaryImageUrl: sortedImages[0]?.public_url ?? null,
       totalAvailableStock: totalAvailable,
       isFeatured: row.is_featured,
+      skillLevel: row.skill_level,
+      playstyle: row.playstyle,
     };
   });
 
@@ -670,6 +944,39 @@ export async function listStorefrontProducts(
   }
 
   return cards;
+}
+
+export async function getHeroSpotlightPaddle(): Promise<HeroSpotlightPick | null> {
+  const products = await listStorefrontProducts();
+  if (products.length === 0) {
+    return null;
+  }
+
+  const soldQtyByProductId = new Map<string, number>();
+
+  try {
+    const adminSupabase = createAdminSupabaseClient();
+    const { data, error } = await adminSupabase
+      .from("order_items")
+      .select("product_id, quantity, orders!inner(payment_status, order_status)")
+      .eq("orders.payment_status", "paid")
+      .neq("orders.order_status", "cancelled")
+      .not("product_id", "is", null);
+
+    if (!error && data) {
+      for (const row of data) {
+        if (!row.product_id) continue;
+        soldQtyByProductId.set(
+          row.product_id,
+          (soldQtyByProductId.get(row.product_id) ?? 0) + row.quantity
+        );
+      }
+    }
+  } catch {
+    // Graceful fallback to featured/in-stock paddle if sales data is unavailable.
+  }
+
+  return selectHeroSpotlightPaddle(products, soldQtyByProductId);
 }
 
 export async function getProductBySlug(
@@ -726,6 +1033,8 @@ export async function getProductBySlug(
       brand: product.brand,
       description: product.description,
       base_price_centavos: product.base_price_centavos,
+      skill_level: product.skill_level,
+      playstyle: product.playstyle,
       is_active: product.is_active,
       is_featured: product.is_featured,
       created_at: product.created_at,

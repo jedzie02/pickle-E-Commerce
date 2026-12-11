@@ -12,12 +12,16 @@ export function ProductFilters({
   initialCategory,
   initialSort,
   initialInStock,
+  initialLevel,
+  initialPlaystyle,
 }: {
   categories: Category[];
   initialQuery: string;
   initialCategory: string;
   initialSort: string;
   initialInStock: boolean;
+  initialLevel?: string;
+  initialPlaystyle?: string;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
@@ -32,6 +36,8 @@ export function ProductFilters({
     if (category) params.set("category", category);
     if (sort && sort !== "newest") params.set("sort", sort);
     if (inStock) params.set("inStock", "true");
+    if (initialLevel) params.set("level", initialLevel);
+    if (initialPlaystyle) params.set("playstyle", initialPlaystyle);
 
     const qs = params.toString();
     router.push(qs ? `/products?${qs}` : "/products");
@@ -48,10 +54,10 @@ export function ProductFilters({
   return (
     <form
       onSubmit={applyFilters}
-      className="flex flex-wrap items-end gap-3 rounded-xl border border-neutral-200 bg-white p-4"
+      className="flex flex-wrap items-end gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-[0_2px_12px_rgba(28,25,23,0.03)]"
     >
       <div className="min-w-[200px] flex-1 space-y-1">
-        <label htmlFor="filter-q" className="text-xs font-medium text-neutral-600">
+        <label htmlFor="filter-q" className="text-xs font-medium text-stone-600">
           Search
         </label>
         <Input
@@ -65,7 +71,7 @@ export function ProductFilters({
       <div className="w-full space-y-1 sm:w-48">
         <label
           htmlFor="filter-cat"
-          className="text-xs font-medium text-neutral-600"
+          className="text-xs font-medium text-stone-600"
         >
           Category
         </label>
@@ -73,7 +79,7 @@ export function ProductFilters({
           id="filter-cat"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="flex h-10 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
+          className="flex h-10 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
         >
           <option value="">All Categories</option>
           {categories.map((c) => (

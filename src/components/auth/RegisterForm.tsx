@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
   registerAction,
@@ -19,22 +20,50 @@ import {
 
 const initialState: AuthActionState = {};
 
-export function RegisterForm({ nextPath }: { nextPath: string }) {
+function SubmitButton({ isActionPending }: { isActionPending: boolean }) {
+  const { pending } = useFormStatus();
+  const disabled = pending || isActionPending;
+
+  return (
+    <Button type="submit" className="w-full" disabled={disabled} aria-busy={disabled}>
+      {disabled ? "Creating account..." : "Create account"}
+    </Button>
+  );
+}
+
+export function RegisterForm({
+  nextPath,
+  defaultEmail = "",
+}: {
+  nextPath: string;
+  defaultEmail?: string;
+}) {
   const [state, formAction, isPending] = useActionState(
     registerAction,
     initialState
   );
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Create an account</CardTitle>
-        <CardDescription>
+    <Card className="w-full max-w-md rounded-lg border-[#DCE2DC] bg-white shadow-none">
+      <CardHeader className="space-y-1">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
+          CourtLab PH
+        </p>
+        <CardTitle className="font-display text-2xl font-extrabold text-[#0E2439]">
+          Create an account
+        </CardTitle>
+        <CardDescription className="text-[#5A6772]">
           Track your pickleball orders and save delivery details in the Philippines.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="space-y-4">
+        <form
+          action={formAction}
+          onSubmit={(e) => {
+            if (isPending) e.preventDefault();
+          }}
+          className="space-y-4"
+        >
           <input type="hidden" name="next" value={nextPath} />
 
           <div className="space-y-1.5">
@@ -57,6 +86,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
               type="email"
               required
               autoComplete="email"
+              defaultValue={defaultEmail}
               placeholder="you@example.com"
             />
           </div>
@@ -75,26 +105,24 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
           </div>
 
           {state.error ? (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {state.error}
             </p>
           ) : null}
 
           {state.successMessage ? (
-            <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            <p className="rounded-md border border-[#1B5E3F]/25 bg-[#F7F8F5] px-3 py-2 text-sm text-[#1B5E3F]">
               {state.successMessage}
             </p>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? "Creating account..." : "Create account"}
-          </Button>
+          <SubmitButton isActionPending={isPending} />
 
-          <p className="text-center text-sm text-neutral-600">
+          <p className="text-center text-sm text-[#5A6772]">
             Already have an account?{" "}
             <Link
               href={`/login?next=${encodeURIComponent(nextPath)}`}
-              className="font-medium text-emerald-700 hover:underline"
+              className="font-semibold text-[#1B5E3F] underline-offset-4 hover:underline"
             >
               Sign in
             </Link>

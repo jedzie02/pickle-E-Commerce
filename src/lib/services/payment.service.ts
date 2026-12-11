@@ -96,20 +96,39 @@ export function buildStripeLineItems(
   return lineItems;
 }
 
+export function resolveSiteUrl(
+  env: Record<string, string | undefined> = process.env
+): string {
+  const raw = env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (env.NODE_ENV === "production") {
+    if (!raw || /\b(localhost|127\.0\.0\.1)\b/i.test(raw)) {
+      throw new Error(
+        "Missing or invalid NEXT_PUBLIC_SITE_URL in production environment."
+      );
+    }
+    return raw;
+  }
+  return raw || "http://localhost:3000";
+}
+
 export async function createCheckoutSession(
   order: OrderWithItems,
   customerEmail: string
 ): Promise<{ sessionId: string; checkoutUrl: string }> {
   const stripe = getStripeClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = resolveSiteUrl();
+
+  const guestTokenSuffix = order.guest_access_token
+    ? `&token=${encodeURIComponent(order.guest_access_token)}`
+    : "";
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: customerEmail,
     line_items: buildStripeLineItems(order),
     expires_at: computeCheckoutExpiryUnixSeconds(),
-    success_url: `${siteUrl}/checkout/success?orderId=${encodeURIComponent(order.id)}`,
-    cancel_url: `${siteUrl}/checkout/cancel?orderId=${encodeURIComponent(order.id)}`,
+    success_url: `${siteUrl}/checkout/success?orderId=${encodeURIComponent(order.id)}${guestTokenSuffix}`,
+    cancel_url: `${siteUrl}/checkout/cancel?orderId=${encodeURIComponent(order.id)}${guestTokenSuffix}`,
     metadata: {
       order_id: order.id,
       order_number: order.order_number,
@@ -180,11 +199,15 @@ function defaultWebhookDeps(): WebhookDbDeps {
     },
 
     async markRefund(paymentIntentId, eventId, refundStatus) {
-      const { data: existing } = await adminSupabase
+      const { data: existing, error: selectErr } = await adminSupabase
         .from("payments")
         .select("id, order_id, status, last_webhook_event_id, processed_event_ids")
         .eq("provider_payment_intent_id", paymentIntentId)
         .maybeSingle();
+
+      if (selectErr) {
+        throw new Error(`Failed to load payment for refund: ${selectErr.message}`);
+      }
 
       if (!existing || existing.last_webhook_event_id === eventId) {
         return false;
@@ -254,8 +277,16 @@ export async function processStripeEvent(
   deps: WebhookDbDeps = defaultWebhookDeps()
 ): Promise<{ received: boolean; eventId: string; duplicate: boolean }> {
   switch (event.type) {
-    case "checkout.session.completed": {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as Stripe.Checkout.Session;
+      if (
+        event.type === "checkout.session.completed" &&
+        session.payment_status !== "paid"
+      ) {
+        return { received: true, eventId: event.id, duplicate: false };
+      }
+
       const orderId = session.metadata?.order_id;
       if (!orderId) {
         return { received: true, eventId: event.id, duplicate: false };
@@ -273,6 +304,19 @@ export async function processStripeEvent(
         session.payment_method_types?.[0]
       );
       return { received: true, eventId: event.id, duplicate: !applied };
+    }
+
+    case "checkout.session.async_payment_failed": {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const orderId = session.metadata?.order_id;
+      if (orderId) {
+        await deps.releaseReservation(
+          orderId,
+          "failed",
+          "Stripe async payment failed"
+        );
+      }
+      return { received: true, eventId: event.id, duplicate: false };
     }
 
     case "checkout.session.expired": {

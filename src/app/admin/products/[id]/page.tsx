@@ -48,6 +48,7 @@ async function EditAdminProductContent({
         productId={detail.product.id}
         basePriceCentavos={detail.product.base_price_centavos}
         variants={detail.variants}
+        images={detail.images}
       />
 
       <ImageUploader productId={detail.product.id} images={detail.images} />

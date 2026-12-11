@@ -1,9 +1,35 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import Image from "next/image";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { CartBadgeLink } from "@/components/cart/CartBadgeLink";
+import { MobileNavMenu } from "@/components/layout/MobileNavMenu";
+import { STORE_NAV_LINKS } from "@/components/layout/nav-links";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
+import { getStoreSettings } from "@/lib/services/settings.service";
+import { formatPhp } from "@/lib/utils/currency";
+
+async function LiveStoreShippingNote() {
+  await io();
+  const settings = await getStoreSettings();
+  return (
+    <span className="hidden text-xs text-[#5A6772] md:inline sm:text-sm">
+      Free Manila shipping over{" "}
+      {formatPhp(settings.free_shipping_threshold_centavos)}
+    </span>
+  );
+}
+
+async function LiveCartBadge() {
+  await io();
+  const settings = await getStoreSettings();
+  return (
+    <CartBadgeLink
+      freeShippingThresholdCentavos={settings.free_shipping_threshold_centavos}
+    />
+  );
+}
 
 async function AuthNavLinks() {
   await io();
@@ -13,7 +39,7 @@ async function AuthNavLinks() {
     return (
       <Link
         href="/login"
-        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2DC] bg-white px-3.5 py-2 text-sm font-medium text-[#0E2439] transition hover:bg-[#F7F8F5]"
       >
         <User className="h-4 w-4" />
         Sign in
@@ -22,21 +48,21 @@ async function AuthNavLinks() {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
       {user.role === "admin" ? (
         <Link
           href="/admin"
-          className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+          className="rounded-full bg-[#C8E636] px-2.5 py-1 text-xs font-bold text-[#0E2439] transition hover:bg-[#b8d62d] sm:px-3"
         >
           Admin
         </Link>
       ) : null}
       <Link
         href="/account"
-        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2DC] bg-white px-2.5 py-2 text-xs font-medium text-[#0E2439] transition hover:bg-[#F7F8F5] sm:px-3.5 sm:text-sm"
       >
         <User className="h-4 w-4" />
-        Account
+        <span>Account</span>
       </Link>
     </div>
   );
@@ -44,46 +70,54 @@ async function AuthNavLinks() {
 
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-        <div className="flex items-center gap-8">
+    <header className="sticky top-0 z-30 border-b border-[#DCE2DC] bg-white/95 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 px-4 py-3.5 sm:gap-4 sm:px-8 lg:px-12">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-8">
+          <MobileNavMenu />
           <Link
             href="/"
-            className="flex items-center gap-2 text-lg font-bold tracking-tight text-emerald-800"
+            className="flex min-w-0 shrink-0 items-center"
+            aria-label="CourtLab PH Home"
           >
-            <span>Dink &amp; Smash PH</span>
+            <Image
+              src="/logo.svg"
+              alt="CourtLab PH"
+              width={136}
+              height={34}
+              priority
+              className="h-8 w-auto sm:h-9"
+            />
           </Link>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-neutral-600 sm:flex">
-            <Link href="/products" className="hover:text-neutral-900">
-              Shop All
-            </Link>
-            <Link
-              href="/products?category=pickleball-paddles"
-              className="hover:text-neutral-900"
-            >
-              Paddles
-            </Link>
-            <Link
-              href="/products?category=pickleball-balls"
-              className="hover:text-neutral-900"
-            >
-              Balls
-            </Link>
-            <Link
-              href="/products?category=bags-accessories"
-              className="hover:text-neutral-900"
-            >
-              Bags &amp; Gear
-            </Link>
+          <nav className="hidden items-center gap-6 text-sm font-medium text-[#5A6772] sm:flex">
+            {STORE_NAV_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="transition hover:text-[#0E2439]"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
-          <CartBadgeLink />
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <Suspense
+            fallback={
+              <span className="hidden text-xs text-[#5A6772] md:inline sm:text-sm">
+                Free Manila shipping over ₱5,000
+              </span>
+            }
+          >
+            <LiveStoreShippingNote />
+          </Suspense>
+          <Suspense fallback={<CartBadgeLink />}>
+            <LiveCartBadge />
+          </Suspense>
 
           <Suspense
             fallback={
-              <span className="h-8 w-20 animate-pulse rounded-md bg-neutral-100" />
+              <span className="h-8 w-20 animate-pulse rounded-lg bg-[#DCE2DC]/60" />
             }
           >
             <AuthNavLinks />

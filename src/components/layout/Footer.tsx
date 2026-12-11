@@ -1,25 +1,67 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function Footer() {
   return (
-    <footer className="border-t border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 py-10 text-sm text-neutral-600 sm:flex-row sm:px-6">
-        <div>
-          <p className="font-semibold text-neutral-900">Dink &amp; Smash PH</p>
-          <p className="mt-1">
-            Official Philippine retail store for pickleball paddles, balls, bags, grips, and court gear.
+    <footer className="border-t border-[#DCE2DC] bg-white">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col justify-between gap-8 px-4 py-10 text-sm text-[#5A6772] sm:flex-row sm:px-8 lg:px-12">
+        <div className="max-w-md">
+          <Link href="/" className="inline-block">
+            <Image
+              src="/logo.svg"
+              alt="CourtLab PH"
+              width={144}
+              height={36}
+              className="h-9 w-auto"
+            />
+          </Link>
+          <p className="mt-2">
+            Dedicated single-brand Philippine pickleball store for paddles, outdoor balls, court bags, and accessories.
           </p>
         </div>
-        <div className="flex gap-6">
-          <Link href="/products" className="hover:text-neutral-900">
-            Catalog
-          </Link>
-          <Link href="/account" className="hover:text-neutral-900">
-            My Account
-          </Link>
-          <Link href="/cart" className="hover:text-neutral-900">
-            Shopping Cart
-          </Link>
+        <div className="flex flex-wrap gap-10">
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0E2439]">
+              Shop
+            </p>
+            <div className="flex flex-col gap-1.5 font-medium">
+              <Link href="/products" className="transition hover:text-[#1B5E3F]">
+                Catalog
+              </Link>
+              <Link href="/account" className="transition hover:text-[#1B5E3F]">
+                My Account
+              </Link>
+              <Link href="/orders/track" className="transition hover:text-[#1B5E3F]">
+                Track Order
+              </Link>
+              <Link href="/cart" className="transition hover:text-[#1B5E3F]">
+                Shopping Bag
+              </Link>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0E2439]">
+              Store Policies
+            </p>
+            <div className="flex flex-col gap-1.5 font-medium">
+              <Link href="/warranty" className="transition hover:text-[#1B5E3F]">
+                30-Day Warranty
+              </Link>
+              <Link href="/shipping" className="transition hover:text-[#1B5E3F]">
+                Shipping &amp; Delivery
+              </Link>
+              <Link href="/contact" className="transition hover:text-[#1B5E3F]">
+                Contact &amp; Support
+              </Link>
+              <Link href="/privacy" className="transition hover:text-[#1B5E3F]">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="transition hover:text-[#1B5E3F]">
+                Terms of Service
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </footer>

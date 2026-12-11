@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth.actions";
@@ -8,6 +9,8 @@ import {
   requireAdmin,
   UnauthorizedError,
 } from "@/lib/services/auth.service";
+import { MobileNavMenu } from "@/components/layout/MobileNavMenu";
+import { ADMIN_NAV_LINKS } from "@/components/layout/nav-links";
 import { Button } from "@/components/ui/button";
 
 async function AdminGuard({ children }: { children: React.ReactNode }) {
@@ -28,34 +31,39 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-neutral-50">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-6">
-            <Link href="/admin" className="text-lg font-bold text-emerald-800">
-              Pickleball Store Admin
+      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3 md:gap-6">
+            <MobileNavMenu
+              links={ADMIN_NAV_LINKS}
+              className="md:hidden"
+              navId="mobile-admin-nav"
+            />
+            <Link
+              href="/admin"
+              className="flex min-w-0 items-center gap-2 truncate text-base font-bold text-[#0E2439] sm:text-lg"
+            >
+              <Image
+                src="/logo-mark.svg"
+                alt=""
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0"
+              />
+              <span className="truncate">
+                Court<span className="text-[#1B5E3F]">Lab</span> PH Admin
+              </span>
             </Link>
             <nav className="hidden gap-4 text-sm text-neutral-600 md:flex">
-              <Link href="/admin" className="hover:text-neutral-900">
-                Overview
-              </Link>
-              <Link href="/admin/categories" className="hover:text-neutral-900">
-                Categories
-              </Link>
-              <Link href="/admin/products" className="hover:text-neutral-900">
-                Products
-              </Link>
-              <Link href="/admin/inventory" className="hover:text-neutral-900">
-                Inventory
-              </Link>
-              <Link href="/admin/orders" className="hover:text-neutral-900">
-                Orders
-              </Link>
-              <Link href="/admin/customers" className="hover:text-neutral-900">
-                Customers
-              </Link>
-              <Link href="/admin/reports" className="hover:text-neutral-900">
-                Reports
-              </Link>
+              {ADMIN_NAV_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="hover:text-neutral-900"
+                >
+                  {item.label}
+                </Link>
+              ))}
             </nav>
           </div>
           <div className="flex items-center gap-3">
@@ -70,7 +78,7 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-6 py-8">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
     </div>
   );
 }

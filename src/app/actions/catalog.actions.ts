@@ -53,7 +53,7 @@ export async function createCategoryAction(
   }
 
   revalidatePath("/admin/categories");
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
   return { successMessage: "Category created." };
 }
 
@@ -67,7 +67,7 @@ export async function toggleCategoryActiveAction(
 
   await updateCategory(id, { isActive: nextActive });
   revalidatePath("/admin/categories");
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
 }
 
 export async function createProductAction(
@@ -80,6 +80,8 @@ export async function createProductAction(
     brand: formData.get("brand") ?? "",
     description: formData.get("description") ?? "",
     basePricePesos: formData.get("basePricePesos"),
+    skillLevel: formData.get("skillLevel") ?? "",
+    playstyle: formData.get("playstyle") ?? "",
     isActive: formData.get("isActive") === "on",
     isFeatured: formData.get("isFeatured") === "on",
   });
@@ -101,7 +103,7 @@ export async function createProductAction(
   }
 
   revalidatePath("/admin/products");
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
   redirect(`/admin/products/${createdId}`);
 }
 
@@ -116,6 +118,8 @@ export async function updateProductAction(
     brand: formData.get("brand") ?? "",
     description: formData.get("description") ?? "",
     basePricePesos: formData.get("basePricePesos"),
+    skillLevel: formData.get("skillLevel") ?? "",
+    playstyle: formData.get("playstyle") ?? "",
     isActive: formData.get("isActive") === "on",
     isFeatured: formData.get("isFeatured") === "on",
   });
@@ -136,7 +140,7 @@ export async function updateProductAction(
 
   revalidatePath("/admin/products");
   revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
   return { successMessage: "Product updated successfully." };
 }
 
@@ -150,6 +154,7 @@ export async function upsertVariantAction(
     grip_size: String(formData.get("gripSize") ?? ""),
     size: String(formData.get("size") ?? ""),
     color: String(formData.get("color") ?? ""),
+    image_id: String(formData.get("imageId") ?? ""),
   });
 
   const parsed = variantInputSchema.safeParse({
@@ -179,7 +184,7 @@ export async function upsertVariantAction(
 
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
   return { successMessage: "Variation saved." };
 }
 
@@ -193,7 +198,7 @@ export async function toggleVariantActiveAction(
 
   await toggleVariantActive(variantId, nextActive);
   revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
 }
 
 export async function uploadProductImageAction(
@@ -217,7 +222,7 @@ export async function uploadProductImageAction(
   }
 
   revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
   return { successMessage: "Image uploaded." };
 }
 
@@ -230,7 +235,7 @@ export async function setPrimaryImageAction(
 
   await setPrimaryProductImage(productId, imageId);
   revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
 }
 
 export async function deleteProductImageAction(
@@ -242,5 +247,5 @@ export async function deleteProductImageAction(
 
   await deleteProductImage(imageId);
   revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/products");
+  revalidatePath("/products", "layout");
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState, useState } from "react";
 import {
   toggleVariantActiveAction,
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { ProductVariant } from "@/types/domain.types";
+import type { ProductImage, ProductVariant } from "@/types/domain.types";
 
 const initialState: CatalogActionState = {};
 
@@ -19,10 +20,12 @@ export function VariantManager({
   productId,
   basePriceCentavos,
   variants,
+  images = [],
 }: {
   productId: string;
   basePriceCentavos: number;
   variants: ProductVariant[];
+  images?: ProductImage[];
 }) {
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const action = upsertVariantAction.bind(null, productId);
@@ -73,21 +76,44 @@ export function VariantManager({
                       {v.sku}
                     </td>
                     <td className="py-3 pr-4">
-                      <div className="font-medium text-neutral-900">
-                        {v.title}
-                        {v.is_default ? (
-                          <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">
-                            Default
-                          </span>
-                        ) : null}
-                      </div>
-                      {Object.keys(v.options).length > 0 ? (
-                        <div className="mt-0.5 text-xs text-neutral-500">
-                          {Object.entries(v.options)
-                            .map(([k, val]) => `${k}: ${val}`)
-                            .join(" · ")}
+                      <div className="flex items-center gap-2.5">
+                        {v.options?.image_id ? (() => {
+                          const linkedImg = images.find(
+                            (img) => img.id === v.options.image_id
+                          );
+                          return linkedImg ? (
+                            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded border border-neutral-200 bg-neutral-100">
+                              <Image
+                                src={linkedImg.public_url}
+                                alt={linkedImg.alt_text ?? v.title}
+                                fill
+                                sizes="36px"
+                                className="object-cover"
+                              />
+                            </div>
+                          ) : null;
+                        })() : null}
+                        <div>
+                          <div className="font-medium text-neutral-900">
+                            {v.title}
+                            {v.is_default ? (
+                              <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">
+                                Default
+                              </span>
+                            ) : null}
+                          </div>
+                          {Object.entries(v.options).some(
+                            ([k]) => k !== "image_id"
+                          ) ? (
+                            <div className="mt-0.5 text-xs text-neutral-500">
+                              {Object.entries(v.options)
+                                .filter(([k]) => k !== "image_id")
+                                .map(([k, val]) => `${k}: ${val}`)
+                                .join(" · ")}
+                            </div>
+                          ) : null}
                         </div>
-                      ) : null}
+                      </div>
                     </td>
                     <td className="py-3 pr-4 font-medium">
                       {formatPhp(v.price_centavos)}
@@ -239,6 +265,27 @@ export function VariantManager({
               />
             </div>
           </div>
+
+          {images.length > 0 ? (
+            <div className="space-y-1">
+              <Label htmlFor="var-image">Variation Photo (optional)</Label>
+              <select
+                id="var-image"
+                name="imageId"
+                defaultValue={editing?.options?.image_id ?? ""}
+                className="flex h-10 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              >
+                <option value="">Use default product photo</option>
+                {images.map((img, idx) => (
+                  <option key={img.id} value={img.id}>
+                    {img.alt_text?.trim()
+                      ? img.alt_text
+                      : `Photo ${idx + 1}${img.is_primary ? " (Primary)" : ""}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
 
           <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input

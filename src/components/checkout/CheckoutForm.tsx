@@ -12,29 +12,54 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { ShippingAddress } from "@/types/domain.types";
+import type {
+  PaymentMethod,
+  ShippingAddress,
+  StoreSettings,
+} from "@/types/domain.types";
 
-function estimateShippingCentavos(province: string, subtotalCentavos: number): number {
-  if (subtotalCentavos >= 300000) return 0;
+function estimateShippingCentavos(
+  province: string,
+  subtotalCentavos: number,
+  settings?: Pick<
+    StoreSettings,
+    | "metro_manila_shipping_centavos"
+    | "provincial_shipping_centavos"
+    | "free_shipping_threshold_centavos"
+  >
+): number {
+  const freeThreshold = settings?.free_shipping_threshold_centavos ?? 500000;
+  const manilaFee = settings?.metro_manila_shipping_centavos ?? 15000;
+  const provincialFee = settings?.provincial_shipping_centavos ?? 25000;
+
+  if (subtotalCentavos >= freeThreshold) return 0;
   const p = province.trim().toLowerCase();
   if (p.includes("metro manila") || p.includes("ncr") || p.includes("national capital")) {
-    return 15000;
+    return manilaFee;
   }
-  return 25000;
+  return provincialFee;
 }
 
 export function CheckoutForm({
   savedAddresses,
   customerEmail,
+  isGuest = false,
+  storeSettings,
 }: {
   savedAddresses: ShippingAddress[];
   customerEmail: string;
+  isGuest?: boolean;
+  storeSettings?: StoreSettings;
 }) {
+  const gcashEnabled = storeSettings?.gcash_enabled ?? true;
+  const freeThresholdCentavos =
+    storeSettings?.free_shipping_threshold_centavos ?? 500000;
   const router = useRouter();
   const { items, isHydrated, acknowledgePriceChanges, clearCart } = useCart();
 
   const defaultAddr = savedAddresses.find((a) => a.is_default) ?? savedAddresses[0];
 
+  const [guestEmail, setGuestEmail] = useState(customerEmail);
   const [recipientName, setRecipientName] = useState(
     defaultAddr?.recipient_name ?? ""
   );
@@ -53,6 +78,7 @@ export function CheckoutForm({
   const [postalCode, setPostalCode] = useState(defaultAddr?.postal_code ?? "");
   const [saveAddress, setSaveAddress] = useState(savedAddresses.length === 0);
   const [customerNotes, setCustomerNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("stripe");
 
   const [validated, setValidated] = useState<CartValidationResult | null>(null);
   const [validatedKey, setValidatedKey] = useState<string>("");
@@ -89,8 +115,8 @@ export function CheckoutForm({
     validated?.items.some((item) => item.priceChanged)
   );
   const estimatedShipping = useMemo(
-    () => estimateShippingCentavos(province, subtotal),
-    [province, subtotal]
+    () => estimateShippingCentavos(province, subtotal, storeSettings),
+    [province, subtotal, storeSettings]
   );
   const estimatedTotal = subtotal + estimatedShipping;
 
@@ -135,13 +161,21 @@ export function CheckoutForm({
         postalCode,
         isDefault: saveAddress && savedAddresses.length === 0,
       },
-      saveAddress,
+      saveAddress: !isGuest && saveAddress,
       customerNotes,
+      paymentMethod: gcashEnabled ? paymentMethod : "stripe",
+      guestEmail: isGuest ? guestEmail : undefined,
     });
 
     if (res.error) {
       setError(res.error);
       setSubmitting(false);
+      return;
+    }
+
+    if (res.redirectTo) {
+      clearCart();
+      router.push(res.redirectTo);
       return;
     }
 
@@ -179,6 +213,20 @@ export function CheckoutForm({
   return (
     <form onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-[1fr_380px]">
       <div className="space-y-6">
+        {isGuest ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DCE2DC] bg-[#F7F8F5] px-4 py-3 text-sm text-[#0E2439]">
+            <span>
+              Checking out as a <strong>guest</strong>. Have an account for saved addresses &amp; order history?
+            </span>
+            <Link
+              href="/login?next=/checkout"
+              className="font-semibold text-[#1B5E3F] underline underline-offset-4 hover:text-[#154A31]"
+            >
+              Sign in
+            </Link>
+          </div>
+        ) : null}
+
         {savedAddresses.length > 0 ? (
           <Card>
             <CardHeader>
@@ -202,9 +250,27 @@ export function CheckoutForm({
 
         <Card>
           <CardHeader>
-            <CardTitle>Shipping Information ({customerEmail})</CardTitle>
+            <CardTitle>
+              {isGuest
+                ? "Contact & Shipping Information"
+                : `Shipping Information (${customerEmail})`}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {isGuest ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="guest-email">Email Address (for confirmation &amp; tracking)</Label>
+                <Input
+                  id="guest-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
+              </div>
+            ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="ship-name">Recipient Full Name</Label>
@@ -306,15 +372,17 @@ export function CheckoutForm({
               />
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-neutral-700">
-              <input
-                type="checkbox"
-                checked={saveAddress}
-                onChange={(e) => setSaveAddress(e.target.checked)}
-                className="h-4 w-4 rounded border-neutral-300"
-              />
-              Save this shipping address to my account
-            </label>
+            {!isGuest ? (
+              <label className="flex items-center gap-2 text-sm text-neutral-700">
+                <input
+                  type="checkbox"
+                  checked={saveAddress}
+                  onChange={(e) => setSaveAddress(e.target.checked)}
+                  className="h-4 w-4 rounded border-neutral-300"
+                />
+                Save this shipping address to my account
+              </label>
+            ) : null}
           </CardContent>
         </Card>
       </div>
@@ -358,7 +426,11 @@ export function CheckoutForm({
             </div>
             <div className="flex justify-between">
               <span className="text-neutral-600">
-                Shipping ({subtotal >= 300000 ? "Free ≥ ₱3,000" : province || "PH"})
+                Shipping (
+                {subtotal >= freeThresholdCentavos
+                  ? `Free ≥ ${formatPhp(freeThresholdCentavos)}`
+                  : province || "PH"}
+                )
               </span>
               <span>{formatPhp(estimatedShipping)}</span>
             </div>
@@ -367,6 +439,47 @@ export function CheckoutForm({
               <span>{formatPhp(estimatedTotal)}</span>
             </div>
           </div>
+
+          {gcashEnabled ? (
+            <div className="space-y-2 border-t border-neutral-200 pt-3">
+              <input type="hidden" name="paymentMethod" value={paymentMethod} />
+              <span className="block text-xs font-semibold text-neutral-700">
+                Payment Method
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("stripe")}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    paymentMethod === "stripe"
+                      ? "border-[#1B5E3F] bg-[#F7F8F5] font-semibold text-[#0E2439]"
+                      : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300"
+                  }`}
+                >
+                  <div className="font-semibold">Card via Stripe</div>
+                  <div className="text-[11px] text-neutral-500">
+                    Instant checkout
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("gcash_qr")}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    paymentMethod === "gcash_qr"
+                      ? "border-[#1B5E3F] bg-[#F7F8F5] font-semibold text-[#0E2439]"
+                      : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300"
+                  }`}
+                >
+                  <div className="font-semibold">GCash QR</div>
+                  <div className="text-[11px] text-neutral-500">
+                    Scan &amp; submit ref
+                  </div>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <input type="hidden" name="paymentMethod" value="stripe" />
+          )}
 
           {hasPriceChanges ? (
             <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">

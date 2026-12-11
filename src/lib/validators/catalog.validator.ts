@@ -20,6 +20,9 @@ export const categoryInputSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+export const SKILL_LEVEL_VALUES = ["beginner", "intermediate", "advanced"] as const;
+export const PLAYSTYLE_VALUES = ["power", "control", "all_court"] as const;
+
 export const productInputSchema = z.object({
   name: z
     .string()
@@ -44,6 +47,8 @@ export const productInputSchema = z.object({
     .finite("Price must be a valid number.")
     .min(0, "Price cannot be negative.")
     .max(1000000, "Price exceeds maximum allowed value."),
+  skillLevel: z.enum(SKILL_LEVEL_VALUES).optional().or(z.literal("")),
+  playstyle: z.enum(PLAYSTYLE_VALUES).optional().or(z.literal("")),
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
 });

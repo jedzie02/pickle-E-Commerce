@@ -52,14 +52,16 @@ async function ProductDetailContent({
         productName={detail.product.name}
         images={detail.images}
         variants={detail.variants}
+        skillLevel={detail.product.skill_level}
+        playstyle={detail.product.playstyle}
       />
 
       {detail.product.description ? (
-        <section className="rounded-xl border border-neutral-200 bg-white p-6">
-          <h2 className="text-lg font-semibold text-neutral-900">
+        <section className="rounded-lg border border-[#DCE2DC] bg-white p-6">
+          <h2 className="text-lg font-bold text-[#0E2439]">
             Product Description
           </h2>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-700">
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#5A6772]">
             {detail.product.description}
           </p>
         </section>
@@ -74,7 +76,7 @@ export default function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <main className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 lg:px-12">
       <Suspense
         fallback={
           <div className="grid gap-8 lg:grid-cols-2">
