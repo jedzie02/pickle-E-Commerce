@@ -21,11 +21,11 @@ async function ShippingRatesContent() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
         <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="font-display text-sm font-bold text-[#5A6772]">
-              Metro Manila
+              Metro Manila (NCR)
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1">
@@ -39,14 +39,42 @@ async function ShippingRatesContent() {
         <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="font-display text-sm font-bold text-[#5A6772]">
-              Provincial (Luzon / VisMin)
+              Luzon (outside NCR)
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1">
             <p className="font-mono text-2xl font-bold tabular-nums text-[#0E2439]">
-              {formatPhp(settings.provincial_shipping_centavos)}
+              {formatPhp(settings.luzon_shipping_centavos)}
             </p>
-            <p className="text-xs text-[#5A6772]">Estimated 3–7 business days</p>
+            <p className="text-xs text-[#5A6772]">Estimated 2–5 business days</p>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-display text-sm font-bold text-[#5A6772]">
+              Visayas
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1">
+            <p className="font-mono text-2xl font-bold tabular-nums text-[#0E2439]">
+              {formatPhp(settings.visayas_shipping_centavos)}
+            </p>
+            <p className="text-xs text-[#5A6772]">Estimated 4–7 business days</p>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-display text-sm font-bold text-[#5A6772]">
+              Mindanao &amp; Remote Islands
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1">
+            <p className="font-mono text-2xl font-bold tabular-nums text-[#0E2439]">
+              {formatPhp(settings.mindanao_shipping_centavos)}
+            </p>
+            <p className="text-xs text-[#5A6772]">Estimated 5–9 business days</p>
           </CardContent>
         </Card>
 
@@ -61,7 +89,7 @@ async function ShippingRatesContent() {
               {formatPhp(settings.free_shipping_threshold_centavos)}+
             </p>
             <p className="text-xs text-[#5A6772]">
-              Automatically applied at checkout
+              Applies to Metro Manila orders only
             </p>
           </CardContent>
         </Card>

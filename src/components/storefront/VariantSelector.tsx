@@ -442,7 +442,7 @@ export function VariantSelector({
                 <div className="flex items-center gap-2.5">
                   <Truck className="h-4 w-4 shrink-0 text-[#1B5E3F]" />
                   <span>
-                    Nationwide PH Delivery (Metro Manila ₱150 · Provincial ₱250 · Free Metro Manila shipping over ₱5,000)
+                    Nationwide PH Delivery (Metro Manila ₱150 · Regional rates ₱200–₱350 · Free Metro Manila shipping over ₱5,000)
                   </span>
                 </div>
               </CardContent>

@@ -255,7 +255,7 @@ export default function HomePage() {
         <div className="mx-auto grid w-full max-w-[1600px] gap-4 px-4 py-4 text-xs font-medium text-[#0E2439] sm:grid-cols-3 sm:px-8 sm:text-sm lg:px-12">
           <div className="flex items-center gap-2">
             <Truck className="h-4 w-4 text-[#1B5E3F]" />
-            <span>₱150 Metro Manila · ₱250 Provincial Shipping</span>
+            <span>₱150 Metro Manila · Regional PH Shipping ₱200–₱350</span>
           </div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[#1B5E3F]" />
