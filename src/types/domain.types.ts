@@ -200,6 +200,9 @@ export interface StoreSettings {
   gcash_account_number: string | null;
   gcash_qr_url: string | null;
   metro_manila_shipping_centavos: number;
+  luzon_shipping_centavos: number;
+  visayas_shipping_centavos: number;
+  mindanao_shipping_centavos: number;
   provincial_shipping_centavos: number;
   free_shipping_threshold_centavos: number;
   updated_at: string;

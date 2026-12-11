@@ -20,9 +20,19 @@ export const storeSettingsInputSchema = z.object({
     .finite("Metro Manila shipping must be a valid number.")
     .min(0, "Shipping fee cannot be negative.")
     .max(100000, "Shipping fee exceeds maximum allowed value."),
-  provincialShippingPesos: z.coerce
+  luzonShippingPesos: z.coerce
     .number()
-    .finite("Provincial shipping must be a valid number.")
+    .finite("Luzon shipping must be a valid number.")
+    .min(0, "Shipping fee cannot be negative.")
+    .max(100000, "Shipping fee exceeds maximum allowed value."),
+  visayasShippingPesos: z.coerce
+    .number()
+    .finite("Visayas shipping must be a valid number.")
+    .min(0, "Shipping fee cannot be negative.")
+    .max(100000, "Shipping fee exceeds maximum allowed value."),
+  mindanaoShippingPesos: z.coerce
+    .number()
+    .finite("Mindanao & Remote Islands shipping must be a valid number.")
     .min(0, "Shipping fee cannot be negative.")
     .max(100000, "Shipping fee exceeds maximum allowed value."),
   freeShippingThresholdPesos: z.coerce
@@ -47,9 +57,9 @@ export function toStoreSettingsUpdatePayload(
     metro_manila_shipping_centavos: pesosToCentavos(
       input.metroManilaShippingPesos
     ),
-    provincial_shipping_centavos: pesosToCentavos(
-      input.provincialShippingPesos
-    ),
+    luzon_shipping_centavos: pesosToCentavos(input.luzonShippingPesos),
+    visayas_shipping_centavos: pesosToCentavos(input.visayasShippingPesos),
+    mindanao_shipping_centavos: pesosToCentavos(input.mindanaoShippingPesos),
     free_shipping_threshold_centavos: pesosToCentavos(
       input.freeShippingThresholdPesos
     ),

@@ -26,7 +26,9 @@ export async function updateStoreSettingsAction(
     gcashAccountName: formData.get("gcashAccountName") ?? "",
     gcashAccountNumber: formData.get("gcashAccountNumber") ?? "",
     metroManilaShippingPesos: formData.get("metroManilaShippingPesos"),
-    provincialShippingPesos: formData.get("provincialShippingPesos"),
+    luzonShippingPesos: formData.get("luzonShippingPesos"),
+    visayasShippingPesos: formData.get("visayasShippingPesos"),
+    mindanaoShippingPesos: formData.get("mindanaoShippingPesos"),
     freeShippingThresholdPesos: formData.get("freeShippingThresholdPesos"),
   });
 
