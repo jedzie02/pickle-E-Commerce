@@ -1,4 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { resolveShippingZone } from "@/lib/utils/philippine-provinces";
 import type {
   ShippingAddress,
   ShippingAddressInput,
@@ -6,13 +7,15 @@ import type {
 
 const FREE_SHIPPING_THRESHOLD_CENTAVOS = 300000; // ₱3,000.00
 const METRO_MANILA_FEE_CENTAVOS = 15000; // ₱150.00
-const PROVINCIAL_FEE_CENTAVOS = 25000; // ₱250.00
-
-const METRO_MANILA_KEYWORDS = ["metro manila", "ncr", "national capital region"];
+const LUZON_FEE_CENTAVOS = 20000; // ₱200.00
+const VISAYAS_FEE_CENTAVOS = 30000; // ₱300.00
+const MINDANAO_REMOTE_FEE_CENTAVOS = 35000; // ₱350.00
 
 export interface ShippingRateConfig {
   metroManilaCentavos?: number;
-  provincialCentavos?: number;
+  luzonCentavos?: number;
+  visayasCentavos?: number;
+  mindanaoRemoteCentavos?: number;
   freeThresholdCentavos?: number;
 }
 
@@ -29,18 +32,30 @@ export function calculateShippingFeeCentavos(
     rates?.freeThresholdCentavos ?? FREE_SHIPPING_THRESHOLD_CENTAVOS;
   const metroManilaFee =
     rates?.metroManilaCentavos ?? METRO_MANILA_FEE_CENTAVOS;
-  const provincialFee = rates?.provincialCentavos ?? PROVINCIAL_FEE_CENTAVOS;
+  const luzonFee = rates?.luzonCentavos ?? LUZON_FEE_CENTAVOS;
+  const visayasFee = rates?.visayasCentavos ?? VISAYAS_FEE_CENTAVOS;
+  const mindanaoRemoteFee =
+    rates?.mindanaoRemoteCentavos ?? MINDANAO_REMOTE_FEE_CENTAVOS;
 
-  if (subtotalCentavos >= freeThreshold) {
+  const zone = resolveShippingZone(province);
+
+  if (
+    zone === "metro_manila" &&
+    (freeThreshold === 0 || subtotalCentavos >= freeThreshold)
+  ) {
     return 0;
   }
 
-  const normalized = province.trim().toLowerCase();
-  const isMetroManila = METRO_MANILA_KEYWORDS.some((kw) =>
-    normalized.includes(kw)
-  );
-
-  return isMetroManila ? metroManilaFee : provincialFee;
+  switch (zone) {
+    case "metro_manila":
+      return metroManilaFee;
+    case "luzon":
+      return luzonFee;
+    case "visayas":
+      return visayasFee;
+    case "mindanao_remote":
+      return mindanaoRemoteFee;
+  }
 }
 
 export async function listSavedAddresses(

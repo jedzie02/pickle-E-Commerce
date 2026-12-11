@@ -7,19 +7,31 @@ import { calculateShippingFeeCentavos } from "@/lib/services/shipping.service";
 import { checkoutSubmitSchema } from "@/lib/validators/checkout.validator";
 
 describe("calculateShippingFeeCentavos", () => {
-  it("charges ₱150 for Metro Manila / NCR under ₱3,000", () => {
+  it("charges ₱150 for Metro Manila / NCR under threshold", () => {
     expect(calculateShippingFeeCentavos("Metro Manila", 150000)).toBe(15000);
     expect(calculateShippingFeeCentavos("ncr", 299900)).toBe(15000);
+    expect(calculateShippingFeeCentavos("Metro Manila - Makati", 100000)).toBe(15000);
   });
 
-  it("charges ₱250 for provincial provinces under ₱3,000", () => {
-    expect(calculateShippingFeeCentavos("Cebu", 150000)).toBe(25000);
-    expect(calculateShippingFeeCentavos("Davao del Sur", 250000)).toBe(25000);
+  it("charges ₱200 for Luzon (outside NCR) and ₱300 for Visayas", () => {
+    expect(calculateShippingFeeCentavos("Laguna", 150000)).toBe(20000);
+    expect(calculateShippingFeeCentavos("Benguet", 150000)).toBe(20000);
+    expect(calculateShippingFeeCentavos("Cebu", 150000)).toBe(30000);
+    expect(calculateShippingFeeCentavos("Cebu Province", 150000)).toBe(30000);
   });
 
-  it("grants free shipping at ₱3,000 and above", () => {
-    expect(calculateShippingFeeCentavos("Cebu", 300000)).toBe(0);
-    expect(calculateShippingFeeCentavos("Metro Manila", 450000)).toBe(0);
+  it("charges ₱350 for Mindanao and remote island provinces", () => {
+    expect(calculateShippingFeeCentavos("Davao del Sur", 250000)).toBe(35000);
+    expect(calculateShippingFeeCentavos("Palawan", 250000)).toBe(35000);
+    expect(calculateShippingFeeCentavos("Batanes", 250000)).toBe(35000);
+    expect(calculateShippingFeeCentavos("Unknown Area", 250000)).toBe(35000);
+  });
+
+  it("grants free shipping at threshold ONLY for Metro Manila", () => {
+    expect(calculateShippingFeeCentavos("Metro Manila", 300000)).toBe(0);
+    expect(calculateShippingFeeCentavos("Laguna", 300000)).toBe(20000);
+    expect(calculateShippingFeeCentavos("Cebu", 300000)).toBe(30000);
+    expect(calculateShippingFeeCentavos("Davao del Sur", 450000)).toBe(35000);
   });
 });
 
