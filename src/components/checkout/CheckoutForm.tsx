@@ -12,33 +12,25 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  calculateShippingFeeCentavos,
+  PHILIPPINE_PROVINCES,
+  resolveShippingZone,
+  SHIPPING_ZONE_LABELS,
+  type ShippingZone,
+} from "@/lib/utils/philippine-provinces";
 import type {
   PaymentMethod,
   ShippingAddress,
   StoreSettings,
 } from "@/types/domain.types";
 
-function estimateShippingCentavos(
-  province: string,
-  subtotalCentavos: number,
-  settings?: Pick<
-    StoreSettings,
-    | "metro_manila_shipping_centavos"
-    | "provincial_shipping_centavos"
-    | "free_shipping_threshold_centavos"
-  >
-): number {
-  const freeThreshold = settings?.free_shipping_threshold_centavos ?? 500000;
-  const manilaFee = settings?.metro_manila_shipping_centavos ?? 15000;
-  const provincialFee = settings?.provincial_shipping_centavos ?? 25000;
-
-  if (subtotalCentavos >= freeThreshold) return 0;
-  const p = province.trim().toLowerCase();
-  if (p.includes("metro manila") || p.includes("ncr") || p.includes("national capital")) {
-    return manilaFee;
-  }
-  return provincialFee;
-}
+const ZONE_ORDER: ShippingZone[] = [
+  "metro_manila",
+  "luzon",
+  "visayas",
+  "mindanao_remote",
+];
 
 export function CheckoutForm({
   savedAddresses,
@@ -114,9 +106,22 @@ export function CheckoutForm({
   const hasPriceChanges = Boolean(
     validated?.items.some((item) => item.priceChanged)
   );
+  const resolvedZone = useMemo(() => resolveShippingZone(province), [province]);
+  const isCanonicalProvince = useMemo(
+    () => PHILIPPINE_PROVINCES.some((p) => p.name === province),
+    [province]
+  );
+
   const estimatedShipping = useMemo(
-    () => estimateShippingCentavos(province, subtotal, storeSettings),
-    [province, subtotal, storeSettings]
+    () =>
+      calculateShippingFeeCentavos(province, subtotal, {
+        metroManilaCentavos: storeSettings?.metro_manila_shipping_centavos,
+        luzonCentavos: storeSettings?.luzon_shipping_centavos,
+        visayasCentavos: storeSettings?.visayas_shipping_centavos,
+        mindanaoRemoteCentavos: storeSettings?.mindanao_shipping_centavos,
+        freeThresholdCentavos: freeThresholdCentavos,
+      }),
+    [province, subtotal, storeSettings, freeThresholdCentavos]
   );
   const estimatedTotal = subtotal + estimatedShipping;
 
@@ -341,13 +346,28 @@ export function CheckoutForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="ship-province">Province / Region</Label>
-                <Input
+                <select
                   id="ship-province"
                   required
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
-                  placeholder="Metro Manila"
-                />
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {!isCanonicalProvince && province ? (
+                    <option value={province}>{province}</option>
+                  ) : null}
+                  {ZONE_ORDER.map((zone) => (
+                    <optgroup key={zone} label={SHIPPING_ZONE_LABELS[zone]}>
+                      {PHILIPPINE_PROVINCES.filter((p) => p.zone === zone).map(
+                        (p) => (
+                          <option key={p.name} value={p.name}>
+                            {p.name}
+                          </option>
+                        )
+                      )}
+                    </optgroup>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="ship-postal">Postal Code (4 digits)</Label>
@@ -427,9 +447,11 @@ export function CheckoutForm({
             <div className="flex justify-between">
               <span className="text-neutral-600">
                 Shipping (
-                {subtotal >= freeThresholdCentavos
-                  ? `Free ≥ ${formatPhp(freeThresholdCentavos)}`
-                  : province || "PH"}
+                {resolvedZone === "metro_manila" &&
+                (freeThresholdCentavos === 0 ||
+                  subtotal >= freeThresholdCentavos)
+                  ? `${SHIPPING_ZONE_LABELS[resolvedZone]} — Free ≥ ${formatPhp(freeThresholdCentavos)}`
+                  : SHIPPING_ZONE_LABELS[resolvedZone]}
                 )
               </span>
               <span>{formatPhp(estimatedShipping)}</span>

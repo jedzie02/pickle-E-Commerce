@@ -164,3 +164,56 @@ export function resolveShippingZone(province: string): ShippingZone {
 
   return "mindanao_remote";
 }
+
+const DEFAULT_FREE_THRESHOLD_CENTAVOS = 300000; // ₱3,000.00
+const DEFAULT_METRO_MANILA_FEE_CENTAVOS = 15000; // ₱150.00
+const DEFAULT_LUZON_FEE_CENTAVOS = 20000; // ₱200.00
+const DEFAULT_VISAYAS_FEE_CENTAVOS = 30000; // ₱300.00
+const DEFAULT_MINDANAO_REMOTE_FEE_CENTAVOS = 35000; // ₱350.00
+
+export interface ShippingRateConfig {
+  metroManilaCentavos?: number;
+  luzonCentavos?: number;
+  visayasCentavos?: number;
+  mindanaoRemoteCentavos?: number;
+  freeThresholdCentavos?: number;
+}
+
+/**
+ * Pure Philippine shipping fee calculation shared by server-side order creation
+ * and client-side checkout estimate.
+ */
+export function calculateShippingFeeCentavos(
+  province: string,
+  subtotalCentavos: number,
+  rates?: ShippingRateConfig
+): number {
+  const freeThreshold =
+    rates?.freeThresholdCentavos ?? DEFAULT_FREE_THRESHOLD_CENTAVOS;
+  const metroManilaFee =
+    rates?.metroManilaCentavos ?? DEFAULT_METRO_MANILA_FEE_CENTAVOS;
+  const luzonFee = rates?.luzonCentavos ?? DEFAULT_LUZON_FEE_CENTAVOS;
+  const visayasFee = rates?.visayasCentavos ?? DEFAULT_VISAYAS_FEE_CENTAVOS;
+  const mindanaoRemoteFee =
+    rates?.mindanaoRemoteCentavos ?? DEFAULT_MINDANAO_REMOTE_FEE_CENTAVOS;
+
+  const zone = resolveShippingZone(province);
+
+  if (
+    zone === "metro_manila" &&
+    (freeThreshold === 0 || subtotalCentavos >= freeThreshold)
+  ) {
+    return 0;
+  }
+
+  switch (zone) {
+    case "metro_manila":
+      return metroManilaFee;
+    case "luzon":
+      return luzonFee;
+    case "visayas":
+      return visayasFee;
+    case "mindanao_remote":
+      return mindanaoRemoteFee;
+  }
+}
