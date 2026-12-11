@@ -51,6 +51,7 @@ async function ProductsCatalog({
       />
 
       <ProductFilters
+        key={`${filters.query ?? ""}|${filters.categorySlug ?? ""}|${filters.sort ?? "newest"}|${Boolean(filters.inStockOnly)}`}
         categories={categories}
         initialQuery={filters.query ?? ""}
         initialCategory={filters.categorySlug ?? ""}

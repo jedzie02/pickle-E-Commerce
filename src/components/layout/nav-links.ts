@@ -1,3 +1,5 @@
+import type { Category } from "@/types/domain.types";
+
 export interface NavLinkItem {
   readonly href: string;
   readonly label: string;
@@ -5,10 +7,19 @@ export interface NavLinkItem {
 
 export const STORE_NAV_LINKS: readonly NavLinkItem[] = [
   { href: "/products", label: "Shop All" },
-  { href: "/products?category=pickleball-paddles", label: "Paddles" },
-  { href: "/products?category=pickleball-balls", label: "Balls" },
-  { href: "/products?category=bags-accessories", label: "Bags & Gear" },
 ];
+
+export function buildStoreNavLinks(
+  categories: ReadonlyArray<Pick<Category, "name" | "slug">>
+): NavLinkItem[] {
+  return [
+    { href: "/products", label: "Shop All" },
+    ...categories.map((category) => ({
+      href: `/products?category=${encodeURIComponent(category.slug)}`,
+      label: category.name,
+    })),
+  ];
+}
 
 export const ADMIN_NAV_LINKS: readonly NavLinkItem[] = [
   { href: "/admin", label: "Overview" },

@@ -4,6 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  buildProductsFilterHref,
+  type ProductFilterUrlParams,
+} from "@/lib/utils/product-filter-url";
 import type { Category } from "@/types/domain.types";
 
 export function ProductFilters({
@@ -29,18 +33,23 @@ export function ProductFilters({
   const [sort, setSort] = useState(initialSort);
   const [inStock, setInStock] = useState(initialInStock);
 
+  function navigateWith(overrides: Partial<ProductFilterUrlParams>) {
+    router.push(
+      buildProductsFilterHref({
+        query,
+        category,
+        sort,
+        inStock,
+        level: initialLevel,
+        playstyle: initialPlaystyle,
+        ...overrides,
+      })
+    );
+  }
+
   function applyFilters(e: React.FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("q", query.trim());
-    if (category) params.set("category", category);
-    if (sort && sort !== "newest") params.set("sort", sort);
-    if (inStock) params.set("inStock", "true");
-    if (initialLevel) params.set("level", initialLevel);
-    if (initialPlaystyle) params.set("playstyle", initialPlaystyle);
-
-    const qs = params.toString();
-    router.push(qs ? `/products?${qs}` : "/products");
+    navigateWith({});
   }
 
   function resetFilters() {
@@ -78,7 +87,11 @@ export function ProductFilters({
         <select
           id="filter-cat"
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={(e) => {
+            const nextCategory = e.target.value;
+            setCategory(nextCategory);
+            navigateWith({ category: nextCategory });
+          }}
           className="flex h-10 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
         >
           <option value="">All Categories</option>
@@ -100,7 +113,11 @@ export function ProductFilters({
         <select
           id="filter-sort"
           value={sort}
-          onChange={(e) => setSort(e.target.value)}
+          onChange={(e) => {
+            const nextSort = e.target.value;
+            setSort(nextSort);
+            navigateWith({ sort: nextSort });
+          }}
           className="flex h-10 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
         >
           <option value="newest">Newest</option>
@@ -113,7 +130,11 @@ export function ProductFilters({
         <input
           type="checkbox"
           checked={inStock}
-          onChange={(e) => setInStock(e.target.checked)}
+          onChange={(e) => {
+            const nextInStock = e.target.checked;
+            setInStock(nextInStock);
+            navigateWith({ inStock: nextInStock });
+          }}
           className="h-4 w-4 rounded border-neutral-300"
         />
         In stock only

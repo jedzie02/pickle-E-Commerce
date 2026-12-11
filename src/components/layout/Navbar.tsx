@@ -5,8 +5,13 @@ import Link from "next/link";
 import { User } from "lucide-react";
 import { CartBadgeLink } from "@/components/cart/CartBadgeLink";
 import { MobileNavMenu } from "@/components/layout/MobileNavMenu";
-import { STORE_NAV_LINKS } from "@/components/layout/nav-links";
+import {
+  buildStoreNavLinks,
+  STORE_NAV_LINKS,
+  type NavLinkItem,
+} from "@/components/layout/nav-links";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
+import { listCategories } from "@/lib/services/category.service";
 import { getStoreSettings } from "@/lib/services/settings.service";
 import { formatPhp } from "@/lib/utils/currency";
 
@@ -68,38 +73,56 @@ async function AuthNavLinks() {
   );
 }
 
+function StoreNavBrandAndLinks({
+  links,
+}: {
+  links: readonly NavLinkItem[];
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 sm:gap-8">
+      <MobileNavMenu links={links} />
+      <Link
+        href="/"
+        className="flex min-w-0 shrink-0 items-center"
+        aria-label="CourtLab PH Home"
+      >
+        <Image
+          src="/logo.svg"
+          alt="CourtLab PH"
+          width={136}
+          height={34}
+          priority
+          className="h-8 w-auto sm:h-9"
+        />
+      </Link>
+      <nav className="hidden items-center gap-6 text-sm font-medium text-[#5A6772] sm:flex">
+        {links.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="transition hover:text-[#0E2439]"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+async function LiveCategoryNav() {
+  await io();
+  const categories = await listCategories({ activeOnly: true });
+  return <StoreNavBrandAndLinks links={buildStoreNavLinks(categories)} />;
+}
+
 export function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-[#DCE2DC] bg-white/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 px-4 py-3.5 sm:gap-4 sm:px-8 lg:px-12">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-8">
-          <MobileNavMenu />
-          <Link
-            href="/"
-            className="flex min-w-0 shrink-0 items-center"
-            aria-label="CourtLab PH Home"
-          >
-            <Image
-              src="/logo.svg"
-              alt="CourtLab PH"
-              width={136}
-              height={34}
-              priority
-              className="h-8 w-auto sm:h-9"
-            />
-          </Link>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-[#5A6772] sm:flex">
-            {STORE_NAV_LINKS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="transition hover:text-[#0E2439]"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <Suspense fallback={<StoreNavBrandAndLinks links={STORE_NAV_LINKS} />}>
+          <LiveCategoryNav />
+        </Suspense>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Suspense
