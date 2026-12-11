@@ -204,7 +204,9 @@ export async function createPendingOrder(
     validatedCart.subtotalCentavos,
     {
       metroManilaCentavos: settings.metro_manila_shipping_centavos,
-      provincialCentavos: settings.provincial_shipping_centavos,
+      luzonCentavos: settings.luzon_shipping_centavos,
+      visayasCentavos: settings.visayas_shipping_centavos,
+      mindanaoRemoteCentavos: settings.mindanao_shipping_centavos,
       freeThresholdCentavos: settings.free_shipping_threshold_centavos,
     }
   );

@@ -1,47 +1,12 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+export {
+  calculateShippingFeeCentavos,
+  type ShippingRateConfig,
+} from "@/lib/utils/philippine-provinces";
 import type {
   ShippingAddress,
   ShippingAddressInput,
 } from "@/types/domain.types";
-
-const FREE_SHIPPING_THRESHOLD_CENTAVOS = 300000; // ₱3,000.00
-const METRO_MANILA_FEE_CENTAVOS = 15000; // ₱150.00
-const PROVINCIAL_FEE_CENTAVOS = 25000; // ₱250.00
-
-const METRO_MANILA_KEYWORDS = ["metro manila", "ncr", "national capital region"];
-
-export interface ShippingRateConfig {
-  metroManilaCentavos?: number;
-  provincialCentavos?: number;
-  freeThresholdCentavos?: number;
-}
-
-/**
- * Authoritative server-side Philippine shipping fee calculation.
- * Never trust shipping fees sent by the browser.
- */
-export function calculateShippingFeeCentavos(
-  province: string,
-  subtotalCentavos: number,
-  rates?: ShippingRateConfig
-): number {
-  const freeThreshold =
-    rates?.freeThresholdCentavos ?? FREE_SHIPPING_THRESHOLD_CENTAVOS;
-  const metroManilaFee =
-    rates?.metroManilaCentavos ?? METRO_MANILA_FEE_CENTAVOS;
-  const provincialFee = rates?.provincialCentavos ?? PROVINCIAL_FEE_CENTAVOS;
-
-  if (subtotalCentavos >= freeThreshold) {
-    return 0;
-  }
-
-  const normalized = province.trim().toLowerCase();
-  const isMetroManila = METRO_MANILA_KEYWORDS.some((kw) =>
-    normalized.includes(kw)
-  );
-
-  return isMetroManila ? metroManilaFee : provincialFee;
-}
 
 export async function listSavedAddresses(
   userId: string

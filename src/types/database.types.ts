@@ -523,9 +523,12 @@ export type Database = {
           gcash_enabled: boolean
           gcash_qr_url: string | null
           id: string
+          luzon_shipping_centavos: number
           metro_manila_shipping_centavos: number
+          mindanao_shipping_centavos: number
           provincial_shipping_centavos: number
           updated_at: string
+          visayas_shipping_centavos: number
         }
         ComputedFields: never
         Insert: {
@@ -535,9 +538,12 @@ export type Database = {
           gcash_enabled?: boolean
           gcash_qr_url?: string | null
           id?: string
+          luzon_shipping_centavos?: number
           metro_manila_shipping_centavos?: number
+          mindanao_shipping_centavos?: number
           provincial_shipping_centavos?: number
           updated_at?: string
+          visayas_shipping_centavos?: number
         }
         Update: {
           free_shipping_threshold_centavos?: number
@@ -546,9 +552,12 @@ export type Database = {
           gcash_enabled?: boolean
           gcash_qr_url?: string | null
           id?: string
+          luzon_shipping_centavos?: number
           metro_manila_shipping_centavos?: number
+          mindanao_shipping_centavos?: number
           provincial_shipping_centavos?: number
           updated_at?: string
+          visayas_shipping_centavos?: number
         }
         Relationships: []
       }

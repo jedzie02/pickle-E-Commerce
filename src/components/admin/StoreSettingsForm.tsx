@@ -107,9 +107,9 @@ export function StoreSettingsForm({
         <CardHeader>
           <CardTitle>Shipping Rates (PHP ₱)</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5">
-            <Label htmlFor="ship-manila">Metro Manila Shipping (₱)</Label>
+            <Label htmlFor="ship-manila">Metro Manila (NCR) (₱)</Label>
             <Input
               id="ship-manila"
               name="metroManilaShippingPesos"
@@ -125,17 +125,49 @@ export function StoreSettingsForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ship-provincial">Provincial Shipping (₱)</Label>
+            <Label htmlFor="ship-luzon">Luzon (outside NCR) (₱)</Label>
             <Input
-              id="ship-provincial"
-              name="provincialShippingPesos"
+              id="ship-luzon"
+              name="luzonShippingPesos"
               type="number"
               step="0.01"
               min="0"
               required
-              defaultValue={(
-                settings.provincial_shipping_centavos / 100
-              ).toFixed(2)}
+              defaultValue={(settings.luzon_shipping_centavos / 100).toFixed(2)}
+              className="font-mono tabular-nums"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="ship-visayas">Visayas (₱)</Label>
+            <Input
+              id="ship-visayas"
+              name="visayasShippingPesos"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              defaultValue={(settings.visayas_shipping_centavos / 100).toFixed(
+                2
+              )}
+              className="font-mono tabular-nums"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="ship-mindanao">
+              Mindanao &amp; Remote Islands (₱)
+            </Label>
+            <Input
+              id="ship-mindanao"
+              name="mindanaoShippingPesos"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              defaultValue={(settings.mindanao_shipping_centavos / 100).toFixed(
+                2
+              )}
               className="font-mono tabular-nums"
             />
           </div>
@@ -156,6 +188,9 @@ export function StoreSettingsForm({
               ).toFixed(2)}
               className="font-mono tabular-nums"
             />
+            <p className="text-xs text-[#5A6772]">
+              Applies to Metro Manila orders only. Set to 0 to disable.
+            </p>
           </div>
         </CardContent>
       </Card>
