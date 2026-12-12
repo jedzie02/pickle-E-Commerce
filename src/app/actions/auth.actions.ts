@@ -93,16 +93,26 @@ export async function registerAction(
     };
   }
 
+  const nextPath = sanitizeRedirectPath(
+    typeof formData.get("next") === "string"
+      ? (formData.get("next") as string)
+      : "/"
+  );
+
   let signUpResult: Awaited<
     ReturnType<Awaited<ReturnType<typeof createServerSupabaseClient>>["auth"]["signUp"]>
   >;
 
   try {
     const supabase = await createServerSupabaseClient();
+    const emailRedirectTo = `${resolveSiteUrl()}/auth/callback?next=${encodeURIComponent(
+      nextPath
+    )}`;
     signUpResult = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: {
+        emailRedirectTo,
         data: {
           full_name: parsed.data.fullName,
         },
@@ -132,11 +142,6 @@ export async function registerAction(
     };
   }
 
-  const nextPath = sanitizeRedirectPath(
-    typeof formData.get("next") === "string"
-      ? (formData.get("next") as string)
-      : "/"
-  );
   redirect(nextPath);
 }
 

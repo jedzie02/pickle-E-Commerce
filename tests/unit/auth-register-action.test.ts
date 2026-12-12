@@ -100,4 +100,31 @@ describe("registerAction concurrency & error resilience", () => {
       expect(Boolean(r.error || r.successMessage)).toBe(true);
     }
   });
+
+  it("passes emailRedirectTo using NEXT_PUBLIC_SITE_URL and sanitized next path", async () => {
+    const prevSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    process.env.NEXT_PUBLIC_SITE_URL = "https://courtlab.ph/";
+    try {
+      mockSignUp.mockResolvedValueOnce({
+        data: { user: { id: "user-1" }, session: null },
+        error: null,
+      });
+
+      const res = await registerAction({}, makeFormData());
+      expect(res.successMessage).toMatch(/confirm your address/i);
+      expect(mockSignUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          options: expect.objectContaining({
+            emailRedirectTo: "https://courtlab.ph/auth/callback?next=%2Fproducts",
+          }),
+        })
+      );
+    } finally {
+      if (prevSiteUrl === undefined) {
+        delete process.env.NEXT_PUBLIC_SITE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_SITE_URL = prevSiteUrl;
+      }
+    }
+  });
 });
