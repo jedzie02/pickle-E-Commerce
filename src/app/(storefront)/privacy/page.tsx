@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description:
-    "How CourtLab PH collects, uses, and protects your personal information under the Philippine Data Privacy Act of 2012 (RA 10173).",
+  description: `How ${BRAND.name} collects, uses, and protects your personal information under the Philippine Data Privacy Act of 2012 (RA 10173).`,
 };
 
 export default function PrivacyPolicyPage() {
@@ -20,7 +20,7 @@ export default function PrivacyPolicyPage() {
           Privacy Policy
         </h1>
         <p className="text-sm text-[#5A6772] sm:text-base">
-          Effective December 2026 · Applies to all orders, accounts, and support inquiries on CourtLab PH.
+          Effective December 2026 · Applies to all orders, accounts, and support inquiries on {BRAND.name}.
         </p>
       </div>
 

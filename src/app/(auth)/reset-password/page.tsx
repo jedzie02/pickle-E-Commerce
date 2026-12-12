@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 
 export const metadata: Metadata = {
   title: "Reset Password",
-  description: "Set a new password for your CourtLab PH account.",
+  description: `Set a new password for your ${BRAND.name} account.`,
 };
 
 export default function ResetPasswordPage() {

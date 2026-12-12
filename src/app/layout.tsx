@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { BRAND } from "@/lib/brand";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -22,18 +23,18 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "CourtLab PH | Pickleball Paddles & Court Gear",
-    template: "%s | CourtLab PH",
+    default: `${BRAND.name} | ${BRAND.tagline}`,
+    template: `%s | ${BRAND.name}`,
   },
   description:
     "Dedicated single-brand pickleball store in the Philippines. Shop paddles by skill level and playstyle, outdoor balls, and court gear in PHP with Stripe and GCash QR checkout.",
   openGraph: {
-    title: "CourtLab PH | Pickleball Paddles & Court Gear",
+    title: `${BRAND.name} | ${BRAND.tagline}`,
     description:
       "Dedicated single-brand pickleball store in the Philippines. Shop paddles by skill level and playstyle in PHP with Stripe and GCash QR checkout.",
     type: "website",
     locale: "en_PH",
-    siteName: "CourtLab PH",
+    siteName: BRAND.name,
   },
 };
 

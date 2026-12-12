@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description:
-    "Terms governing orders, PHP pricing, stock reservations, Stripe and GCash QR payments, shipping, and warranty on CourtLab PH.",
+  description: `Terms governing orders, PHP pricing, stock reservations, Stripe and GCash QR payments, shipping, and warranty on ${BRAND.name}.`,
 };
 
 export default function TermsOfServicePage() {
@@ -20,7 +20,7 @@ export default function TermsOfServicePage() {
           Terms of Service
         </h1>
         <p className="text-sm text-[#5A6772] sm:text-base">
-          Effective December 2026 · By placing an order on CourtLab PH, you agree to the terms below.
+          Effective December 2026 · By placing an order on {BRAND.name}, you agree to the terms below.
         </p>
       </div>
 
@@ -74,7 +74,7 @@ export default function TermsOfServicePage() {
             page for current rates.
           </p>
           <p>
-            All authentic CourtLab PH gear carries a 30-day manufacturing defect warranty from delivery. Review eligibility and claim steps on our{" "}
+            All authentic {BRAND.name} gear carries a 30-day manufacturing defect warranty from delivery. Review eligibility and claim steps on our{" "}
             <Link
               href="/warranty"
               className="font-semibold text-[#1B5E3F] underline underline-offset-4"

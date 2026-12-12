@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { BRAND } from "@/lib/brand";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 import {
   getCustomerOrderById,
@@ -61,7 +62,7 @@ async function GcashCheckoutContent({
   const accountName =
     settings.gcash_account_name?.trim() ||
     process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NAME?.trim() ||
-    "CourtLab PH";
+    BRAND.name;
   const accountNumber =
     settings.gcash_account_number?.trim() ||
     process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NUMBER?.trim() ||

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import { getStoreSettings } from "@/lib/services/settings.service";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,8 +10,7 @@ import { Separator } from "@/components/ui/separator";
 
 export const metadata: Metadata = {
   title: "Contact & Support",
-  description:
-    "Order tracking, GCash QR payment verification help, and 30-day warranty support for CourtLab PH.",
+  description: `Order tracking, GCash QR payment verification help, and 30-day warranty support for ${BRAND.name}.`,
 };
 
 async function ContactStoreDetails() {
@@ -28,7 +28,7 @@ async function ContactStoreDetails() {
         <div className="flex justify-between gap-4">
           <span className="text-[#5A6772]">Store Name</span>
           <span className="font-semibold">
-            {settings.gcash_account_name || "CourtLab PH"}
+            {settings.gcash_account_name || BRAND.name}
           </span>
         </div>
         {settings.gcash_account_number ? (

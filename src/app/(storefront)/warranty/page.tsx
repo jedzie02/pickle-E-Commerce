@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import { ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,8 +8,7 @@ import { Separator } from "@/components/ui/separator";
 
 export const metadata: Metadata = {
   title: "30-Day Warranty",
-  description:
-    "30-day manufacturing defect warranty coverage, exclusions, and claim steps for CourtLab PH pickleball paddles and gear.",
+  description: `30-day manufacturing defect warranty coverage, exclusions, and claim steps for ${BRAND.name} pickleball paddles and gear.`,
 };
 
 export default function WarrantyPage() {

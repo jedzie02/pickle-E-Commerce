@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import { getGuestOrderByToken } from "@/lib/services/order.service";
 import { getStoreSettings } from "@/lib/services/settings.service";
 import { formatPhp } from "@/lib/utils/currency";
@@ -13,8 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Track Order",
-  description:
-    "Track your CourtLab PH guest order status, courier details, or resubmit GCash QR payment proof.",
+  description: `Track your ${BRAND.name} guest order status, courier details, or resubmit GCash QR payment proof.`,
   robots: { index: false, follow: false },
 };
 
@@ -84,7 +84,7 @@ async function TrackOrderContent({
   const accountName =
     settings.gcash_account_name?.trim() ||
     process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NAME?.trim() ||
-    "CourtLab PH";
+    BRAND.name;
   const accountNumber =
     settings.gcash_account_number?.trim() ||
     process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NUMBER?.trim() ||

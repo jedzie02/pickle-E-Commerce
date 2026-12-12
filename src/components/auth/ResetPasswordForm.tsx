@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import {
   resetPasswordAction,
   type AuthActionState,
@@ -29,7 +30,7 @@ export function ResetPasswordForm() {
     <Card className="w-full max-w-md rounded-lg border-[#DCE2DC] bg-white shadow-none">
       <CardHeader className="space-y-1">
         <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
-          CourtLab PH
+          {BRAND.name}
         </p>
         <CardTitle className="font-display text-2xl font-extrabold text-[#0E2439]">
           Choose a new password

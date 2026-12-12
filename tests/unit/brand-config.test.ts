@@ -1,5 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getBrandConfig, slugifyExportPrefix } from "@/lib/brand";
+
+function collectSourceFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectSourceFiles(full));
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      results.push(full);
+    }
+  }
+  return results;
+}
 
 describe("brand config", () => {
   it("falls back to CourtLab PH defaults when env vars are unset or whitespace", () => {
@@ -54,5 +69,23 @@ describe("brand config", () => {
     });
     expect(cfg.logoUrl).toBe("/logo.svg");
     expect(cfg.logoMarkUrl).toBe("/logo-mark.svg");
+  });
+
+  it("has no stray hardcoded CourtLab PH or dink-smash-orders.csv literals in UI/layout/service files", () => {
+    const srcRoot = path.resolve(process.cwd(), "src");
+    const offenders: string[] = [];
+    for (const file of collectSourceFiles(srcRoot)) {
+      const rel = path.relative(srcRoot, file).replace(/\\/g, "/");
+      if (rel === "lib/brand.ts" || rel.startsWith("lib/email/")) continue;
+      const text = fs.readFileSync(file, "utf8");
+      if (
+        text.includes("CourtLab PH") ||
+        text.includes("Court<span") ||
+        text.includes("dink-smash-orders.csv")
+      ) {
+        offenders.push(rel);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });

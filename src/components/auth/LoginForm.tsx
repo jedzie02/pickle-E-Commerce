@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import { loginAction, type AuthActionState } from "@/app/actions/auth.actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +27,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     <Card className="w-full max-w-md rounded-lg border-[#DCE2DC] bg-white shadow-none">
       <CardHeader className="space-y-1">
         <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
-          CourtLab PH
+          {BRAND.name}
         </p>
         <CardTitle className="font-display text-2xl font-extrabold text-[#0E2439]">
           Sign in to your account
@@ -82,7 +83,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           </Button>
 
           <p className="text-center text-sm text-[#5A6772]">
-            New to CourtLab PH?{" "}
+            New to {BRAND.name}?{" "}
             <Link
               href={`/register?next=${encodeURIComponent(nextPath)}`}
               className="font-semibold text-[#1B5E3F] underline-offset-4 hover:underline"

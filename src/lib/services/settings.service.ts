@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/services/auth.service";
 import {
@@ -9,7 +10,7 @@ import type { StoreSettings } from "@/types/domain.types";
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   id: "default",
   gcash_enabled: true,
-  gcash_account_name: "CourtLab PH",
+  gcash_account_name: BRAND.name,
   gcash_account_number: null,
   gcash_qr_url: null,
   metro_manila_shipping_centavos: 15000,

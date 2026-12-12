@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Image from "next/image";
+import { BRAND } from "@/lib/brand";
 import {
   updateStoreSettingsAction,
   type StoreSettingsActionState,
@@ -59,7 +60,7 @@ export function StoreSettingsForm({
                 id="gcash-acc-name"
                 name="gcashAccountName"
                 defaultValue={settings.gcash_account_name ?? ""}
-                placeholder="e.g. CourtLab PH"
+                placeholder={`e.g. ${BRAND.name}`}
               />
             </div>
 

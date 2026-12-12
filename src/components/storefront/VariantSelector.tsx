@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useCart } from "@/components/cart/CartProvider";
 import { launchBallToBag } from "@/components/motion/StorefrontMotion";
 import { ProductSpecifications } from "@/components/storefront/ProductSpecifications";
+import { BRAND } from "@/lib/brand";
 import { formatPhp } from "@/lib/utils/currency";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -429,7 +430,7 @@ export function VariantSelector({
             <Card className="rounded-lg border-[#DCE2DC] bg-[#F7F8F5] shadow-none">
               <CardContent className="space-y-2.5 p-4 text-xs text-[#0E2439]">
                 <p className="font-display text-sm font-bold text-[#0E2439]">
-                  CourtLab PH Store Guarantee
+                  {BRAND.name} Store Guarantee
                 </p>
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#1B5E3F]" />

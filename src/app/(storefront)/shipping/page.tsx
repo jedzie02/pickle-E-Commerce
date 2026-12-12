@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Truck } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 import { getStoreSettings } from "@/lib/services/settings.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { Badge } from "@/components/ui/badge";
@@ -11,8 +12,7 @@ import { Separator } from "@/components/ui/separator";
 
 export const metadata: Metadata = {
   title: "Shipping & Delivery",
-  description:
-    "Nationwide Philippine shipping rates, free Metro Manila shipping threshold, and courier partners for CourtLab PH.",
+  description: `Nationwide Philippine shipping rates, free Metro Manila shipping threshold, and courier partners for ${BRAND.name}.`,
 };
 
 async function ShippingRatesContent() {

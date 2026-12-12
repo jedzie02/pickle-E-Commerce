@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BRAND } from "@/lib/brand";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 import {
   getCustomerOrderById,
@@ -145,7 +146,7 @@ async function SuccessContent({
                 Save your details for next time?
               </p>
               <p className="text-xs text-[#5A6772]">
-                Create a free CourtLab PH account to save Philippine shipping addresses and speed up future checkouts.
+                Create a free {BRAND.name} account to save Philippine shipping addresses and speed up future checkouts.
               </p>
             </div>
             <Link

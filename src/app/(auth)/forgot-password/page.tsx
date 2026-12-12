@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import { BRAND } from "@/lib/brand";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 
 export const metadata: Metadata = {
   title: "Forgot Password",
-  description: "Request a password reset link for your CourtLab PH account.",
+  description: `Request a password reset link for your ${BRAND.name} account.`,
 };
 
 async function ForgotPasswordContent({

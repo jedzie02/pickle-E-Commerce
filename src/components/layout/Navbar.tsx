@@ -10,6 +10,7 @@ import {
   STORE_NAV_LINKS,
   type NavLinkItem,
 } from "@/components/layout/nav-links";
+import { BRAND } from "@/lib/brand";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 import { listCategories } from "@/lib/services/category.service";
 import { getStoreSettings } from "@/lib/services/settings.service";
@@ -84,11 +85,11 @@ function StoreNavBrandAndLinks({
       <Link
         href="/"
         className="flex min-w-0 shrink-0 items-center"
-        aria-label="CourtLab PH Home"
+        aria-label={`${BRAND.name} Home`}
       >
         <Image
-          src="/logo.svg"
-          alt="CourtLab PH"
+          src={BRAND.logoUrl}
+          alt={BRAND.name}
           width={136}
           height={34}
           priority

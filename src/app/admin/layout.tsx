@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BRAND } from "@/lib/brand";
 import { logoutAction } from "@/app/actions/auth.actions";
 import {
   ForbiddenError,
@@ -44,15 +45,13 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
               className="flex min-w-0 items-center gap-2 truncate text-base font-bold text-[#0E2439] sm:text-lg"
             >
               <Image
-                src="/logo-mark.svg"
+                src={BRAND.logoMarkUrl}
                 alt=""
                 width={28}
                 height={28}
                 className="h-7 w-7 shrink-0"
               />
-              <span className="truncate">
-                Court<span className="text-[#1B5E3F]">Lab</span> PH Admin
-              </span>
+              <span className="truncate">{BRAND.name} Admin</span>
             </Link>
             <nav className="hidden gap-4 text-sm text-neutral-600 md:flex">
               {ADMIN_NAV_LINKS.map((item) => (

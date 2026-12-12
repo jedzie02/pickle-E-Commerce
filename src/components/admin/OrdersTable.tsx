@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 import { buildOrdersCsv } from "@/lib/csv-export";
 import type { AdminOrderListRow } from "@/lib/services/order.service";
 import type { AdminOrderViewFilter } from "@/lib/validators/order.validator";
@@ -104,7 +105,7 @@ export function OrdersTable({
           </form>
           <CsvDownloadButton
             csvContent={buildOrdersCsv(orders)}
-            filename="dink-smash-orders.csv"
+            filename={`${BRAND.exportPrefix}-orders.csv`}
             disabled={orders.length === 0}
           />
         </div>

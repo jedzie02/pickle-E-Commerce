@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 
 export function Footer() {
   return (
@@ -8,8 +9,8 @@ export function Footer() {
         <div className="max-w-md">
           <Link href="/" className="inline-block">
             <Image
-              src="/logo.svg"
-              alt="CourtLab PH"
+              src={BRAND.logoUrl}
+              alt={BRAND.name}
               width={144}
               height={36}
               className="h-9 w-auto"
