@@ -256,3 +256,31 @@ Paste the printed `whsec_...` value into `STRIPE_WEBHOOK_SECRET` in `.env.local`
    where email = 'your-email@example.com';
    ```
 5. **Verify:** Run `npm test && npm run typecheck && npm run lint && npm run build`.
+
+### Per-Buyer White-Label & Resend Email Setup
+
+When deploying a separate copy of the store for a new pickleball shop:
+
+1. **White-Label Branding (no DB migration required):**
+   - Set these environment variables in `.env.local` / Vercel:
+     - `NEXT_PUBLIC_STORE_NAME` (e.g. `"Ace Pickleball PH"`)
+     - `NEXT_PUBLIC_STORE_TAGLINE` (e.g. `"Pickleball Paddles & Court Gear"`)
+     - `NEXT_PUBLIC_STORE_LOGO_URL` (default `/logo.svg`)
+     - `NEXT_PUBLIC_STORE_LOGO_MARK_URL` (default `/logo-mark.svg`)
+     - `NEXT_PUBLIC_STORE_EXPORT_PREFIX` (optional CSV filename prefix, e.g. `ace-pickleball-ph`)
+   - Replace `public/logo.svg` and `public/logo-mark.svg` with the client's brand assets (or point the URLs above to hosted `https://` assets).
+   - Configure the buyer's GCash QR image, GCash account name/number, and shipping tiers in `/admin/settings`.
+2. **Order Emails via Resend (`src/lib/email/resend.ts`):**
+   - Create a Resend API key (`re_...`) and verify the client's sending domain in Resend.
+   - Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (e.g. `"Ace Pickleball PH <orders@acepickleball.ph>"`) in your host's environment variables.
+   - Open `/admin/settings` and confirm the **Transactional Email (Resend)** card displays **Configured**.
+3. **High-Volume Sign-Up & Password-Reset Emails (Supabase Custom SMTP):**
+   - Supabase's built-in mailer enforces a strict hourly rate limit that triggers sign-up rate-limit errors under real traffic.
+   - In **Supabase Dashboard → Authentication → SMTP Settings**, enable **Custom SMTP** using the same Resend account:
+     - **Host:** `smtp.resend.com`
+     - **Port:** `465`
+     - **Username:** `resend`
+     - **Password:** your `RESEND_API_KEY` (`re_...`)
+     - **Sender email / name:** your verified domain email and store name.
+   - Confirm `NEXT_PUBLIC_SITE_URL` matches the production domain and is listed under Supabase **Authentication → URL Configuration** (`Site URL` and `Redirect URLs` including `https://<your-domain>/auth/callback`).
+
