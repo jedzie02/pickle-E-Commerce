@@ -268,7 +268,7 @@ When deploying a separate copy of the store for a new pickleball shop:
      - `NEXT_PUBLIC_STORE_LOGO_URL` (default `/logo.svg`)
      - `NEXT_PUBLIC_STORE_LOGO_MARK_URL` (default `/logo-mark.svg`)
      - `NEXT_PUBLIC_STORE_EXPORT_PREFIX` (optional CSV filename prefix, e.g. `ace-pickleball-ph`)
-   - Replace `public/logo.svg` and `public/logo-mark.svg` with the client's brand assets (or point the URLs above to hosted `https://` assets).
+   - Replace `public/logo.svg`, `public/logo-mark.svg`, `src/app/icon.svg`, and `src/app/favicon.ico` with the client's brand assets (or point `NEXT_PUBLIC_STORE_LOGO_URL` / `NEXT_PUBLIC_STORE_LOGO_MARK_URL` to hosted `https://` assets).
    - Configure the buyer's GCash QR image, GCash account name/number, and shipping tiers in `/admin/settings`.
 2. **Order Emails via Resend (`src/lib/email/resend.ts`):**
    - Create a Resend API key (`re_...`) and verify the client's sending domain in Resend.

@@ -49,6 +49,7 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
                 alt=""
                 width={28}
                 height={28}
+                unoptimized={BRAND.logoMarkUrl.startsWith("https://")}
                 className="h-7 w-7 shrink-0"
               />
               <span className="truncate">{BRAND.name} Admin</span>

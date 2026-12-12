@@ -9,7 +9,7 @@ function collectSourceFiles(dir: string): string[] {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       results.push(...collectSourceFiles(full));
-    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+    } else if (/\.(ts|tsx|svg)$/.test(entry.name)) {
       results.push(full);
     }
   }
@@ -87,5 +87,33 @@ describe("brand config", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("references every NEXT_PUBLIC_STORE_* env var directly on process.env for Next.js client bundle inlining", () => {
+    const brandSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/lib/brand.ts"),
+      "utf8"
+    );
+    for (const key of [
+      "NEXT_PUBLIC_STORE_NAME",
+      "NEXT_PUBLIC_STORE_TAGLINE",
+      "NEXT_PUBLIC_STORE_LOGO_URL",
+      "NEXT_PUBLIC_STORE_LOGO_MARK_URL",
+      "NEXT_PUBLIC_STORE_EXPORT_PREFIX",
+    ]) {
+      expect(brandSrc).toContain(`process.env.${key}`);
+    }
+    expect(brandSrc).not.toMatch(/=\s*process\.env\b/);
+  });
+
+  it("marks hosted https:// logo Images as unoptimized in Navbar, Footer, and AdminLayout", () => {
+    for (const rel of [
+      "src/components/layout/Navbar.tsx",
+      "src/components/layout/Footer.tsx",
+      "src/app/admin/layout.tsx",
+    ]) {
+      const text = fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
+      expect(text).toMatch(/unoptimized=\{[^}]*startsWith\("https:\/\/"\)/);
+    }
   });
 });

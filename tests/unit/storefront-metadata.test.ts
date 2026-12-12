@@ -24,6 +24,9 @@ describe("Root metadata & policy shipping defaults", () => {
       locale: "en_PH",
       type: "website",
     });
+    expect(metadata.icons).toEqual({
+      icon: "/logo-mark.svg",
+    });
   });
 
   it("formats DEFAULT_STORE_SETTINGS shipping rates and free threshold accurately", () => {

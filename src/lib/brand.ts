@@ -43,8 +43,18 @@ export function slugifyExportPrefix(value: string): string {
   return slug || "store";
 }
 
+function readPublicBrandEnv(): Record<string, string | undefined> {
+  return {
+    NEXT_PUBLIC_STORE_NAME: process.env.NEXT_PUBLIC_STORE_NAME,
+    NEXT_PUBLIC_STORE_TAGLINE: process.env.NEXT_PUBLIC_STORE_TAGLINE,
+    NEXT_PUBLIC_STORE_LOGO_URL: process.env.NEXT_PUBLIC_STORE_LOGO_URL,
+    NEXT_PUBLIC_STORE_LOGO_MARK_URL: process.env.NEXT_PUBLIC_STORE_LOGO_MARK_URL,
+    NEXT_PUBLIC_STORE_EXPORT_PREFIX: process.env.NEXT_PUBLIC_STORE_EXPORT_PREFIX,
+  };
+}
+
 export function getBrandConfig(
-  env: Record<string, string | undefined> = process.env
+  env: Record<string, string | undefined> = readPublicBrandEnv()
 ): BrandConfig {
   const name = readNonEmpty(env.NEXT_PUBLIC_STORE_NAME, DEFAULT_STORE_NAME);
   const tagline = readNonEmpty(

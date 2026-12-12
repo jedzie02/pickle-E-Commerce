@@ -13,6 +13,7 @@ export function Footer() {
               alt={BRAND.name}
               width={144}
               height={36}
+              unoptimized={BRAND.logoUrl.startsWith("https://")}
               className="h-9 w-auto"
             />
           </Link>

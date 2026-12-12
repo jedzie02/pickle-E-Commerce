@@ -11,6 +11,36 @@ export interface EmailConfigStatus {
   missingEnvVars: string[];
 }
 
+export interface EmailStatusSummary {
+  badgeLabel: "Configured" | "Action Needed" | "Not Configured";
+  warningMessage: string | null;
+}
+
+export function getEmailStatusSummary(
+  status: EmailConfigStatus
+): EmailStatusSummary {
+  if (!status.configured) {
+    return {
+      badgeLabel: "Not Configured",
+      warningMessage:
+        "Missing RESEND_API_KEY. Order verification and shipping emails are skipped until RESEND_API_KEY and a verified RESEND_FROM_EMAIL are set.",
+    };
+  }
+
+  if (status.missingEnvVars.includes("RESEND_FROM_EMAIL")) {
+    return {
+      badgeLabel: "Action Needed",
+      warningMessage:
+        "Missing RESEND_FROM_EMAIL. Set RESEND_FROM_EMAIL to a verified domain in Resend so emails do not send from the fallback address.",
+    };
+  }
+
+  return {
+    badgeLabel: "Configured",
+    warningMessage: null,
+  };
+}
+
 export function getEmailConfigStatus(
   env: Record<string, string | undefined> = process.env
 ): EmailConfigStatus {

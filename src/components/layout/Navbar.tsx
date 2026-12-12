@@ -93,6 +93,7 @@ function StoreNavBrandAndLinks({
           width={136}
           height={34}
           priority
+          unoptimized={BRAND.logoUrl.startsWith("https://")}
           className="h-8 w-auto sm:h-9"
         />
       </Link>

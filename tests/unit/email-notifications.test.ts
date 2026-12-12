@@ -6,6 +6,7 @@ import {
 } from "@/lib/email/templates";
 import {
   getEmailConfigStatus,
+  getEmailStatusSummary,
   sendTransactionalEmail,
 } from "@/lib/email/resend";
 import type { AdminOrderDetail } from "@/lib/services/order.service";
@@ -170,6 +171,29 @@ describe("getEmailConfigStatus", () => {
       missingEnvVars: [],
     });
     expect(JSON.stringify(status)).not.toContain("re_secret_abc");
+  });
+
+  it("distinguishes missing RESEND_API_KEY from missing RESEND_FROM_EMAIL without misleading warning copy", () => {
+    const missingBoth = getEmailStatusSummary(getEmailConfigStatus({}));
+    expect(missingBoth.badgeLabel).toBe("Not Configured");
+    expect(missingBoth.warningMessage).toContain("RESEND_API_KEY");
+    expect(missingBoth.warningMessage).toMatch(/skipped/i);
+
+    const missingFromOnly = getEmailStatusSummary(
+      getEmailConfigStatus({ RESEND_API_KEY: "re_secret_abc" })
+    );
+    expect(missingFromOnly.badgeLabel).toBe("Action Needed");
+    expect(missingFromOnly.warningMessage).toContain("RESEND_FROM_EMAIL");
+    expect(missingFromOnly.warningMessage).not.toMatch(/skipped until RESEND_API_KEY/i);
+
+    const ready = getEmailStatusSummary(
+      getEmailConfigStatus({
+        RESEND_API_KEY: "re_secret_abc",
+        RESEND_FROM_EMAIL: "Ace Shop <orders@aceshop.ph>",
+      })
+    );
+    expect(ready.badgeLabel).toBe("Configured");
+    expect(ready.warningMessage).toBeNull();
   });
 });
 

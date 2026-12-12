@@ -36,6 +36,9 @@ export const metadata: Metadata = {
     locale: "en_PH",
     siteName: BRAND.name,
   },
+  icons: {
+    icon: BRAND.logoMarkUrl,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -3,7 +3,10 @@
 import { useActionState } from "react";
 import Image from "next/image";
 import { BRAND } from "@/lib/brand";
-import type { EmailConfigStatus } from "@/lib/email/resend";
+import type {
+  EmailConfigStatus,
+  EmailStatusSummary,
+} from "@/lib/email/resend";
 import {
   updateStoreSettingsAction,
   type StoreSettingsActionState,
@@ -21,9 +24,11 @@ const initialState: StoreSettingsActionState = {};
 export function StoreSettingsForm({
   settings,
   emailStatus,
+  emailSummary,
 }: {
   settings: StoreSettings;
   emailStatus?: EmailConfigStatus;
+  emailSummary?: EmailStatusSummary;
 }) {
   const [state, formAction, isPending] = useActionState(
     updateStoreSettingsAction,
@@ -215,13 +220,19 @@ export function StoreSettingsForm({
         {isPending ? "Saving..." : "Save Store Settings"}
       </Button>
 
-      {emailStatus ? (
+      {emailStatus && emailSummary ? (
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle>Transactional Email (Resend)</CardTitle>
-              <Badge variant={emailStatus.configured ? "default" : "outline"}>
-                {emailStatus.configured ? "Configured" : "Not Configured"}
+              <Badge
+                variant={
+                  emailSummary.badgeLabel === "Configured"
+                    ? "default"
+                    : "outline"
+                }
+              >
+                {emailSummary.badgeLabel}
               </Badge>
             </div>
           </CardHeader>
@@ -232,15 +243,9 @@ export function StoreSettingsForm({
                 {emailStatus.fromEmail}
               </span>
             </div>
-            {emailStatus.missingEnvVars.length > 0 ? (
+            {emailSummary.warningMessage ? (
               <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                Missing environment variable
-                {emailStatus.missingEnvVars.length > 1 ? "s" : ""}:{" "}
-                <span className="font-mono font-semibold">
-                  {emailStatus.missingEnvVars.join(", ")}
-                </span>
-                . Order verification and shipping emails are skipped until{" "}
-                <span className="font-mono">RESEND_API_KEY</span> is set.
+                {emailSummary.warningMessage}
               </p>
             ) : (
               <p className="text-xs text-neutral-500">
