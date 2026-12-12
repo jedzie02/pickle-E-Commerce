@@ -4,7 +4,10 @@ import {
   buildOrderShippedEmail,
   escapeHtml,
 } from "@/lib/email/templates";
-import { sendTransactionalEmail } from "@/lib/email/resend";
+import {
+  getEmailConfigStatus,
+  sendTransactionalEmail,
+} from "@/lib/email/resend";
 import type { AdminOrderDetail } from "@/lib/services/order.service";
 
 const {
@@ -117,6 +120,56 @@ describe("email templates & escaping", () => {
     expect(shipped.html).toContain("JT-&lt;9988&gt;");
     expect(shipped.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(shipped.html).not.toContain("<script>");
+  });
+
+  it("uses NEXT_PUBLIC_STORE_NAME in email subject/text and HTML-escapes it in HTML bodies", () => {
+    const prev = process.env.NEXT_PUBLIC_STORE_NAME;
+    process.env.NEXT_PUBLIC_STORE_NAME = "Dink & Smash <PH>";
+    try {
+      const gcash = buildGcashVerifiedEmail(SAMPLE_ORDER, "https://dinkandsmash.ph");
+      expect(gcash.subject).toContain("Dink & Smash <PH>");
+      expect(gcash.text).toContain("Dink & Smash <PH>");
+      expect(gcash.html).toContain("Dink &amp; Smash &lt;PH&gt;");
+      expect(gcash.html).not.toContain("Dink & Smash <PH>");
+
+      const shipped = buildOrderShippedEmail(
+        { ...SAMPLE_ORDER, order_status: "shipped" },
+        "https://dinkandsmash.ph"
+      );
+      expect(shipped.subject).toContain("Dink & Smash <PH>");
+      expect(shipped.text).toContain("Dink & Smash <PH>");
+      expect(shipped.html).toContain("Dink &amp; Smash &lt;PH&gt;");
+      expect(shipped.html).not.toContain("Dink & Smash <PH>");
+    } finally {
+      if (prev === undefined) {
+        delete process.env.NEXT_PUBLIC_STORE_NAME;
+      } else {
+        process.env.NEXT_PUBLIC_STORE_NAME = prev;
+      }
+    }
+  });
+});
+
+describe("getEmailConfigStatus", () => {
+  it("reports missing env vars and default sender when Resend is unconfigured", () => {
+    expect(getEmailConfigStatus({})).toEqual({
+      configured: false,
+      fromEmail: "CourtLab PH <orders@courtlab.ph>",
+      missingEnvVars: ["RESEND_API_KEY", "RESEND_FROM_EMAIL"],
+    });
+  });
+
+  it("reports configured status without leaking RESEND_API_KEY", () => {
+    const status = getEmailConfigStatus({
+      RESEND_API_KEY: "re_secret_abc",
+      RESEND_FROM_EMAIL: "Ace Shop <orders@aceshop.ph>",
+    });
+    expect(status).toEqual({
+      configured: true,
+      fromEmail: "Ace Shop <orders@aceshop.ph>",
+      missingEnvVars: [],
+    });
+    expect(JSON.stringify(status)).not.toContain("re_secret_abc");
   });
 });
 

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import { getEmailConfigStatus } from "@/lib/email/resend";
 import { getStoreSettings } from "@/lib/services/settings.service";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { StoreSettingsForm } from "@/components/admin/StoreSettingsForm";
@@ -7,6 +8,7 @@ import { StoreSettingsForm } from "@/components/admin/StoreSettingsForm";
 async function AdminSettingsContent() {
   await io();
   const settings = await getStoreSettings();
+  const emailStatus = getEmailConfigStatus();
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -16,7 +18,7 @@ async function AdminSettingsContent() {
           Configure GCash QR checkout details and Philippine shipping rates.
         </p>
       </div>
-      <StoreSettingsForm settings={settings} />
+      <StoreSettingsForm settings={settings} emailStatus={emailStatus} />
     </div>
   );
 }

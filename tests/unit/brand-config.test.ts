@@ -76,7 +76,7 @@ describe("brand config", () => {
     const offenders: string[] = [];
     for (const file of collectSourceFiles(srcRoot)) {
       const rel = path.relative(srcRoot, file).replace(/\\/g, "/");
-      if (rel === "lib/brand.ts" || rel.startsWith("lib/email/")) continue;
+      if (rel === "lib/brand.ts") continue;
       const text = fs.readFileSync(file, "utf8");
       if (
         text.includes("CourtLab PH") ||

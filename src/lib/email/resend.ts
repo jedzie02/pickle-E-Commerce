@@ -1,6 +1,33 @@
+import { getBrandConfig } from "@/lib/brand";
+
 export interface SendEmailResult {
   sent: boolean;
   reason?: string;
+}
+
+export interface EmailConfigStatus {
+  configured: boolean;
+  fromEmail: string;
+  missingEnvVars: string[];
+}
+
+export function getEmailConfigStatus(
+  env: Record<string, string | undefined> = process.env
+): EmailConfigStatus {
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const explicitFrom = env.RESEND_FROM_EMAIL?.trim();
+  const brand = getBrandConfig(env);
+  const fromEmail = explicitFrom || `${brand.name} <orders@courtlab.ph>`;
+
+  const missingEnvVars: string[] = [];
+  if (!apiKey) missingEnvVars.push("RESEND_API_KEY");
+  if (!explicitFrom) missingEnvVars.push("RESEND_FROM_EMAIL");
+
+  return {
+    configured: Boolean(apiKey),
+    fromEmail,
+    missingEnvVars,
+  };
 }
 
 export async function sendTransactionalEmail(params: {
@@ -18,9 +45,7 @@ export async function sendTransactionalEmail(params: {
     return { sent: false, reason: "RESEND_API_KEY_MISSING" };
   }
 
-  const from =
-    process.env.RESEND_FROM_EMAIL?.trim() ||
-    "CourtLab PH <orders@courtlab.ph>";
+  const { fromEmail: from } = getEmailConfigStatus();
 
   try {
     const res = await fetch("https://api.resend.com/emails", {

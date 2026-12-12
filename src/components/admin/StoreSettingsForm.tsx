@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Image from "next/image";
 import { BRAND } from "@/lib/brand";
+import type { EmailConfigStatus } from "@/lib/email/resend";
 import {
   updateStoreSettingsAction,
   type StoreSettingsActionState,
@@ -19,8 +20,10 @@ const initialState: StoreSettingsActionState = {};
 
 export function StoreSettingsForm({
   settings,
+  emailStatus,
 }: {
   settings: StoreSettings;
+  emailStatus?: EmailConfigStatus;
 }) {
   const [state, formAction, isPending] = useActionState(
     updateStoreSettingsAction,
@@ -211,6 +214,46 @@ export function StoreSettingsForm({
       <Button type="submit" disabled={isPending}>
         {isPending ? "Saving..." : "Save Store Settings"}
       </Button>
+
+      {emailStatus ? (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>Transactional Email (Resend)</CardTitle>
+              <Badge variant={emailStatus.configured ? "default" : "outline"}>
+                {emailStatus.configured ? "Configured" : "Not Configured"}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm text-neutral-700">
+            <div className="flex flex-wrap justify-between gap-2">
+              <span className="text-neutral-500">Sender (From)</span>
+              <span className="font-mono text-xs text-neutral-900">
+                {emailStatus.fromEmail}
+              </span>
+            </div>
+            {emailStatus.missingEnvVars.length > 0 ? (
+              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                Missing environment variable
+                {emailStatus.missingEnvVars.length > 1 ? "s" : ""}:{" "}
+                <span className="font-mono font-semibold">
+                  {emailStatus.missingEnvVars.join(", ")}
+                </span>
+                . Order verification and shipping emails are skipped until{" "}
+                <span className="font-mono">RESEND_API_KEY</span> is set.
+              </p>
+            ) : (
+              <p className="text-xs text-neutral-500">
+                Order verification and shipping emails are active via Resend.
+              </p>
+            )}
+            <p className="text-xs text-neutral-500">
+              For high account sign-up and password-reset volume, also connect Resend
+              as Custom SMTP in Supabase Dashboard → Authentication → SMTP Settings.
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
     </form>
   );
 }
