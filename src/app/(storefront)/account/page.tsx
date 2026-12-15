@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth.actions";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function AccountContent() {
@@ -55,11 +55,14 @@ async function AccountContent() {
       </Card>
 
       <div className="flex flex-wrap gap-3">
-        <Link href="/account/orders">
-          <Button>View My Orders</Button>
+        <Link href="/account/orders" className={buttonVariants()}>
+          View My Orders
         </Link>
-        <Link href="/products">
-          <Button variant="outline">Browse Gear</Button>
+        <Link
+          href="/products"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Browse Gear
         </Link>
       </div>
 

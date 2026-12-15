@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { cancelPendingOrderAction } from "@/app/actions/checkout.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function CancelContent({
@@ -40,8 +40,8 @@ async function CancelContent({
               <Button type="submit">Release Reservation &amp; Return to Cart</Button>
             </form>
           ) : (
-            <Link href="/cart">
-              <Button>Return to Cart</Button>
+            <Link href="/cart" className={buttonVariants()}>
+              Return to Cart
             </Link>
           )}
           <Link
@@ -50,13 +50,15 @@ async function CancelContent({
                 ? `/orders/track?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(cleanToken)}`
                 : "/account/orders"
             }
+            className={buttonVariants({ variant: "outline" })}
           >
-            <Button variant="outline">
-              {cleanToken ? "Track Order" : "View My Orders"}
-            </Button>
+            {cleanToken ? "Track Order" : "View My Orders"}
           </Link>
-          <Link href="/products">
-            <Button variant="ghost">Back to Catalog</Button>
+          <Link
+            href="/products"
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            Back to Catalog
           </Link>
         </div>
       </CardContent>

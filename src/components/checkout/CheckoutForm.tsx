@@ -8,7 +8,7 @@ import { placeOrderAction } from "@/app/actions/checkout.actions";
 import type { CartValidationResult } from "@/lib/services/cart.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { useCart } from "@/components/cart/CartProvider";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -208,8 +208,11 @@ export function CheckoutForm({
         <p className="mt-1 text-sm text-neutral-600">
           Add pickleball equipment to your cart before checking out.
         </p>
-        <Link href="/products" className="mt-5 inline-block">
-          <Button>Browse Equipment</Button>
+        <Link
+          href="/products"
+          className={buttonVariants({ className: "mt-5" })}
+        >
+          Browse Equipment
         </Link>
       </Card>
     );
@@ -471,6 +474,7 @@ export function CheckoutForm({
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
+                  aria-pressed={paymentMethod === "stripe"}
                   onClick={() => setPaymentMethod("stripe")}
                   className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
                     paymentMethod === "stripe"
@@ -485,6 +489,7 @@ export function CheckoutForm({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={paymentMethod === "gcash_qr"}
                   onClick={() => setPaymentMethod("gcash_qr")}
                   className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
                     paymentMethod === "gcash_qr"

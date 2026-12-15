@@ -16,6 +16,14 @@ export const metadata: Metadata = {
 async function ContactStoreDetails() {
   await io();
   const settings = await getStoreSettings();
+  const accountName =
+    settings.gcash_account_name?.trim() ||
+    process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NAME?.trim() ||
+    BRAND.name;
+  const accountNumber =
+    settings.gcash_account_number?.trim() ||
+    process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NUMBER?.trim() ||
+    null;
 
   return (
     <Card className="rounded-lg border-[#DCE2DC] bg-[#F7F8F5] shadow-none">
@@ -27,17 +35,15 @@ async function ContactStoreDetails() {
       <CardContent className="space-y-2 text-sm text-[#0E2439]">
         <div className="flex justify-between gap-4">
           <span className="text-[#5A6772]">Store Name</span>
-          <span className="font-semibold">
-            {settings.gcash_account_name || BRAND.name}
-          </span>
+          <span className="font-semibold">{accountName}</span>
         </div>
-        {settings.gcash_account_number ? (
+        {accountNumber ? (
           <>
             <Separator className="bg-[#DCE2DC]" />
             <div className="flex justify-between gap-4">
               <span className="text-[#5A6772]">GCash / Mobile</span>
               <span className="font-mono font-semibold tabular-nums">
-                {settings.gcash_account_number}
+                {accountNumber}
               </span>
             </div>
           </>
@@ -73,12 +79,20 @@ export default function ContactPage() {
             <p>
               View live order status, courier name, and your tracking number in one place.
             </p>
-            <Link
-              href="/account/orders"
-              className="inline-block font-semibold text-[#1B5E3F] underline"
-            >
-              Go to My Orders
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/orders/track"
+                className="inline-block font-semibold text-[#1B5E3F] underline"
+              >
+                Track Guest Order
+              </Link>
+              <Link
+                href="/account/orders"
+                className="inline-block font-semibold text-[#1B5E3F] underline"
+              >
+                Go to My Orders
+              </Link>
+            </div>
           </CardContent>
         </Card>
 

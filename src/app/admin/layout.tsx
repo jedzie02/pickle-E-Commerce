@@ -34,15 +34,15 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-neutral-50">
       <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 items-center gap-3 md:gap-6">
+          <div className="flex min-w-0 items-center gap-3 lg:gap-6">
             <MobileNavMenu
               links={ADMIN_NAV_LINKS}
-              className="md:hidden"
+              className="lg:hidden"
               navId="mobile-admin-nav"
             />
             <Link
               href="/admin"
-              className="flex min-w-0 items-center gap-2 truncate text-base font-bold text-[#0E2439] sm:text-lg"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold text-[#0E2439] sm:text-lg"
             >
               <Image
                 src={BRAND.logoMarkUrl}
@@ -52,9 +52,9 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
                 unoptimized={BRAND.logoMarkUrl.startsWith("https://")}
                 className="h-7 w-7 shrink-0"
               />
-              <span className="truncate">{BRAND.name} Admin</span>
+              <span>{BRAND.name} Admin</span>
             </Link>
-            <nav className="hidden gap-4 text-sm text-neutral-600 md:flex">
+            <nav className="hidden items-center gap-4 whitespace-nowrap text-sm text-neutral-600 lg:flex">
               {ADMIN_NAV_LINKS.map((item) => (
                 <Link
                   key={item.href}
@@ -66,8 +66,8 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
               ))}
             </nav>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-neutral-500 sm:inline">
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden max-w-[200px] truncate text-xs text-neutral-500 xl:inline">
               {adminEmail}
             </span>
             <form action={logoutAction}>

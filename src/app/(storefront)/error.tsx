@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function StorefrontError({
   error,
@@ -25,8 +25,8 @@ export default function StorefrontError({
       </p>
       <div className="mt-6 flex gap-3">
         <Button onClick={() => retry()}>Try again</Button>
-        <Link href="/">
-          <Button variant="outline">Back Home</Button>
+        <Link href="/" className={buttonVariants({ variant: "outline" })}>
+          Back Home
         </Link>
       </div>
     </main>

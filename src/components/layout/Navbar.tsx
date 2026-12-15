@@ -20,7 +20,7 @@ async function LiveStoreShippingNote() {
   await io();
   const settings = await getStoreSettings();
   return (
-    <span className="hidden text-xs text-[#5A6772] md:inline sm:text-sm">
+    <span className="hidden whitespace-nowrap text-xs text-[#5A6772] xl:inline sm:text-sm">
       Free Manila shipping over{" "}
       {formatPhp(settings.free_shipping_threshold_centavos)}
     </span>
@@ -45,7 +45,7 @@ async function AuthNavLinks() {
     return (
       <Link
         href="/login"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2DC] bg-white px-3.5 py-2 text-sm font-medium text-[#0E2439] transition hover:bg-[#F7F8F5]"
+        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#DCE2DC] bg-white px-2.5 py-2 text-xs font-medium text-[#0E2439] transition hover:bg-[#F7F8F5] sm:px-3.5 sm:text-sm"
       >
         <User className="h-4 w-4" />
         Sign in
@@ -80,8 +80,8 @@ function StoreNavBrandAndLinks({
   links: readonly NavLinkItem[];
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5 sm:gap-8">
-      <MobileNavMenu links={links} />
+    <div className="flex min-w-0 items-center gap-2 sm:gap-6 lg:gap-8">
+      <MobileNavMenu links={links} className="lg:hidden" />
       <Link
         href="/"
         className="flex min-w-0 shrink-0 items-center"
@@ -94,10 +94,10 @@ function StoreNavBrandAndLinks({
           height={34}
           priority
           unoptimized={BRAND.logoUrl.startsWith("https://")}
-          className="h-8 w-auto sm:h-9"
+          className="h-7 w-auto sm:h-9"
         />
       </Link>
-      <nav className="hidden items-center gap-6 text-sm font-medium text-[#5A6772] sm:flex">
+      <nav className="hidden items-center gap-5 whitespace-nowrap text-sm font-medium text-[#5A6772] lg:flex xl:gap-6">
         {links.map((item) => (
           <Link
             key={item.href}
@@ -121,15 +121,15 @@ async function LiveCategoryNav() {
 export function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-[#DCE2DC] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 px-4 py-3.5 sm:gap-4 sm:px-8 lg:px-12">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-8 sm:py-3.5 lg:px-12">
         <Suspense fallback={<StoreNavBrandAndLinks links={STORE_NAV_LINKS} />}>
           <LiveCategoryNav />
         </Suspense>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <Suspense
             fallback={
-              <span className="hidden text-xs text-[#5A6772] md:inline sm:text-sm">
+              <span className="hidden whitespace-nowrap text-xs text-[#5A6772] xl:inline sm:text-sm">
                 Free Manila shipping over ₱5,000
               </span>
             }

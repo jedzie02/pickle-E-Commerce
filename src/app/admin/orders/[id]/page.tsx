@@ -10,7 +10,7 @@ import { CopyWaybillButton } from "@/components/admin/CopyWaybillButton";
 import { GcashVerificationActions } from "@/components/admin/GcashVerificationActions";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function AdminOrderDetailContent({
@@ -46,10 +46,11 @@ async function AdminOrderDetailContent({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <CopyWaybillButton waybillText={formatOrderWaybill(order)} />
-          <Link href="/admin/orders">
-            <Button variant="outline" size="sm">
-              Back to Orders
-            </Button>
+          <Link
+            href="/admin/orders"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            Back to Orders
           </Link>
         </div>
       </div>

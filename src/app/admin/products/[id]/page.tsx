@@ -8,7 +8,7 @@ import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { VariantManager } from "@/components/admin/VariantManager";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 async function EditAdminProductContent({
   params,
@@ -35,10 +35,11 @@ async function EditAdminProductContent({
           </h1>
           <p className="text-sm text-neutral-500">Slug: {detail.product.slug}</p>
         </div>
-        <Link href="/admin/products">
-          <Button variant="outline" size="sm">
-            Back to Products
-          </Button>
+        <Link
+          href="/admin/products"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          Back to Products
         </Link>
       </div>
 

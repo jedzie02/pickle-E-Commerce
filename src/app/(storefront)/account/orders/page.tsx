@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 import { listCustomerOrders } from "@/lib/services/order.service";
 import { formatPhp } from "@/lib/utils/currency";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function OrdersListContent() {
@@ -26,8 +26,11 @@ async function OrdersListContent() {
         <p className="mt-1 text-sm text-neutral-600">
           When you place an order, you can track its payment and shipping status here.
         </p>
-        <Link href="/products" className="mt-5 inline-block">
-          <Button>Shop Pickleball Gear</Button>
+        <Link
+          href="/products"
+          className={buttonVariants({ className: "mt-5" })}
+        >
+          Shop Pickleball Gear
         </Link>
       </Card>
     );
@@ -64,10 +67,11 @@ async function OrdersListContent() {
                 </p>
               ) : null}
             </div>
-            <Link href={`/account/orders/${order.id}`}>
-              <Button variant="outline" size="sm">
-                View Details
-              </Button>
+            <Link
+              href={`/account/orders/${order.id}`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              View Details
             </Link>
           </CardContent>
         </Card>
@@ -81,10 +85,11 @@ export default function CustomerOrdersPage() {
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-neutral-900">My Orders</h1>
-        <Link href="/account">
-          <Button variant="outline" size="sm">
-            Back to Account
-          </Button>
+        <Link
+          href="/account"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          Back to Account
         </Link>
       </div>
 

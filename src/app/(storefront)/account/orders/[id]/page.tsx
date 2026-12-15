@@ -12,7 +12,7 @@ import { formatPhp } from "@/lib/utils/currency";
 import { CopyTrackingButton } from "@/components/account/CopyTrackingButton";
 import { CustomerGcashResubmitForm } from "@/components/account/CustomerGcashResubmitForm";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 
@@ -78,10 +78,11 @@ async function CustomerOrderDetailContent({
             Placed on {new Date(order.created_at).toLocaleString("en-PH")}
           </p>
         </div>
-        <Link href="/account/orders">
-          <Button variant="outline" size="sm">
-            All Orders
-          </Button>
+        <Link
+          href="/account/orders"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          All Orders
         </Link>
       </div>
 

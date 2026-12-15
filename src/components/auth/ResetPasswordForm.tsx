@@ -7,7 +7,7 @@ import {
   resetPasswordAction,
   type AuthActionState,
 } from "@/app/actions/auth.actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,7 +15,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 const initialState: AuthActionState = {};
@@ -29,12 +28,15 @@ export function ResetPasswordForm() {
   return (
     <Card className="w-full max-w-md rounded-lg border-[#DCE2DC] bg-white shadow-none">
       <CardHeader className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
+        <Link
+          href="/"
+          className="inline-block w-fit text-xs font-bold uppercase tracking-wider text-[#1B5E3F] underline-offset-4 hover:underline"
+        >
           {BRAND.name}
-        </p>
-        <CardTitle className="font-display text-2xl font-extrabold text-[#0E2439]">
+        </Link>
+        <h1 className="font-display text-2xl font-extrabold text-[#0E2439]">
           Choose a new password
-        </CardTitle>
+        </h1>
         <CardDescription className="text-[#5A6772]">
           Enter a new password of at least 8 characters for your account.
         </CardDescription>
@@ -46,16 +48,29 @@ export function ResetPasswordForm() {
               {state.successMessage}
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/account">
-                <Button>Go to My Account</Button>
+              <Link href="/account" className={buttonVariants()}>
+                Go to My Account
               </Link>
-              <Link href="/products">
-                <Button variant="outline">Browse Gear</Button>
+              <Link
+                href="/products"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Browse Gear
               </Link>
             </div>
           </div>
         ) : (
           <form action={formAction} className="space-y-4">
+            <input
+              type="text"
+              name="username"
+              autoComplete="username"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              readOnly
+              value=""
+            />
             <div className="space-y-1.5">
               <Label htmlFor="reset-password">New Password</Label>
               <Input

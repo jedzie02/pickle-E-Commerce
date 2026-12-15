@@ -4,7 +4,7 @@ import Link from "next/link";
 import { listCategories } from "@/lib/services/category.service";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { ProductForm } from "@/components/admin/ProductForm";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 async function NewAdminProductContent() {
   await io();
@@ -19,10 +19,11 @@ async function NewAdminProductContent() {
             Creates the product and a default SKU automatically; add grip/size variants and photos on the next screen.
           </p>
         </div>
-        <Link href="/admin/products">
-          <Button variant="outline" size="sm">
-            Back to Products
-          </Button>
+        <Link
+          href="/admin/products"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          Back to Products
         </Link>
       </div>
 

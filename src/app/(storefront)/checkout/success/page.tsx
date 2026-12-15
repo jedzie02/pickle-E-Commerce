@@ -11,7 +11,7 @@ import {
 import { formatPhp } from "@/lib/utils/currency";
 import { ClearCartOnSuccess } from "@/components/checkout/ClearCartOnSuccess";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function SuccessContent({
@@ -42,9 +42,9 @@ async function SuccessContent({
         </p>
         <Link
           href={current ? "/account/orders" : "/orders/track"}
-          className="mt-5 inline-block"
+          className={buttonVariants({ className: "mt-5" })}
         >
-          <Button>{current ? "Go to My Orders" : "Track Order"}</Button>
+          {current ? "Go to My Orders" : "Track Order"}
         </Link>
       </Card>
     );
@@ -67,9 +67,9 @@ async function SuccessContent({
         </p>
         <Link
           href={current ? "/account/orders" : "/orders/track"}
-          className="mt-5 inline-block"
+          className={buttonVariants({ className: "mt-5" })}
         >
-          <Button>{current ? "View My Orders" : "Track Order"}</Button>
+          {current ? "View My Orders" : "Track Order"}
         </Link>
       </Card>
     );
@@ -126,13 +126,14 @@ async function SuccessContent({
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link href={orderDetailsHref}>
-              <Button>
-                {isGuestOrder ? "Track Order Status" : "View Order Details"}
-              </Button>
+            <Link href={orderDetailsHref} className={buttonVariants()}>
+              {isGuestOrder ? "Track Order Status" : "View Order Details"}
             </Link>
-            <Link href="/products">
-              <Button variant="outline">Continue Shopping</Button>
+            <Link
+              href="/products"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Continue Shopping
             </Link>
           </div>
         </CardContent>
@@ -155,11 +156,13 @@ async function SuccessContent({
                   ? `/register?email=${encodeURIComponent(guestEmail)}`
                   : "/register"
               }
-              className="shrink-0"
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "shrink-0",
+              })}
             >
-              <Button variant="outline" size="sm">
-                Create Account
-              </Button>
+              Create Account
             </Link>
           </CardContent>
         </Card>

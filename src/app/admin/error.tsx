@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function AdminError({
   error,
@@ -25,8 +25,11 @@ export default function AdminError({
       </p>
       <div className="mt-6 flex justify-center gap-3">
         <Button onClick={() => retry()}>Retry</Button>
-        <Link href="/admin">
-          <Button variant="outline">Dashboard Home</Button>
+        <Link
+          href="/admin"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Dashboard Home
         </Link>
       </div>
     </div>

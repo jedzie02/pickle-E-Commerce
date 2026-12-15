@@ -7,7 +7,7 @@ import { hydrateCartAction } from "@/app/actions/cart.actions";
 import type { CartValidationResult } from "@/lib/services/cart.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { useCart } from "@/components/cart/CartProvider";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function CartView() {
@@ -62,8 +62,11 @@ export function CartView() {
         <p className="mt-1 text-sm text-neutral-600">
           Explore pickleball paddles, balls, bags, and accessories to get started.
         </p>
-        <Link href="/products" className="mt-5 inline-block">
-          <Button>Browse Products</Button>
+        <Link
+          href="/products"
+          className={buttonVariants({ className: "mt-5" })}
+        >
+          Browse Products
         </Link>
       </Card>
     );
@@ -213,10 +216,11 @@ export function CartView() {
           </p>
 
           {validated?.canCheckout ? (
-            <Link href="/checkout" className="block">
-              <Button className="w-full" size="lg">
-                Proceed to Checkout
-              </Button>
+            <Link
+              href="/checkout"
+              className={buttonVariants({ size: "lg", className: "w-full" })}
+            >
+              Proceed to Checkout
             </Link>
           ) : (
             <Button className="w-full" size="lg" disabled>

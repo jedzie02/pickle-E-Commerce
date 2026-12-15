@@ -7,7 +7,7 @@ import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
 import { hydrateCartAction } from "@/app/actions/cart.actions";
 import { useCart } from "@/components/cart/CartProvider";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -90,7 +90,7 @@ export function CartBadgeLink({
               type="button"
               data-cart-bag="true"
               aria-label="Open shopping bag"
-              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0E2439] px-3.5 py-2 text-sm font-medium text-white transition hover:bg-[#183857]"
+              className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0E2439] px-2.5 py-2 text-xs font-medium text-white transition hover:bg-[#183857] sm:gap-2 sm:px-3.5 sm:text-sm"
             />
           }
         >
@@ -168,9 +168,9 @@ export function CartBadgeLink({
               <Link
                 href="/products"
                 onClick={closeDrawer}
-                className="mt-4 inline-block"
+                className={buttonVariants({ size: "sm", className: "mt-4" })}
               >
-                <Button size="sm">Browse Gear</Button>
+                Browse Gear
               </Link>
             </div>
           ) : (
@@ -290,11 +290,9 @@ export function CartBadgeLink({
               <Link
                 href="/checkout"
                 onClick={closeDrawer}
-                className="block w-full"
+                className={buttonVariants({ size: "lg", className: "w-full" })}
               >
-                <Button size="lg" className="w-full">
-                  Proceed to Checkout
-                </Button>
+                Proceed to Checkout
               </Link>
 
               <Link

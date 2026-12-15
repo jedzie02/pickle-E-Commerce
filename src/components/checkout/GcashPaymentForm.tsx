@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import Link from "next/link";
 import {
   submitGcashPaymentAction,
   type GcashSubmitState,
 } from "@/app/actions/checkout.actions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +38,8 @@ export function GcashPaymentForm({
     initialState
   );
   const [qrLoadError, setQrLoadError] = useState(false);
+  const refInputId = useId();
+  const receiptInputId = useId();
 
   const isSubmitted = alreadySubmitted || Boolean(state.successMessage);
   const statusUrl = orderStatusHref ?? `/account/orders/${orderId}`;
@@ -110,10 +112,11 @@ export function GcashPaymentForm({
               <p className="text-xs text-[#5A6772]">
                 Our team will verify your reference number and confirm your order shortly.
               </p>
-              <Link href={statusUrl} className="inline-block">
-                <Button variant="outline" size="sm">
-                  View Order Status
-                </Button>
+              <Link
+                href={statusUrl}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                View Order Status
               </Link>
             </div>
           ) : (
@@ -124,9 +127,9 @@ export function GcashPaymentForm({
               ) : null}
 
               <div className="space-y-1.5">
-                <Label htmlFor="gcash-ref">13-Digit GCash Reference Number</Label>
+                <Label htmlFor={refInputId}>13-Digit GCash Reference Number</Label>
                 <Input
-                  id="gcash-ref"
+                  id={refInputId}
                   name="referenceNumber"
                   required
                   inputMode="numeric"
@@ -141,11 +144,11 @@ export function GcashPaymentForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="gcash-receipt">
+                <Label htmlFor={receiptInputId}>
                   Receipt Screenshot (Optional)
                 </Label>
                 <Input
-                  id="gcash-receipt"
+                  id={receiptInputId}
                   name="receipt"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"

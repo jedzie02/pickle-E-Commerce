@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function ProductNotFound() {
   return (
@@ -10,8 +10,11 @@ export default function ProductNotFound() {
       <p className="mt-2 text-sm text-neutral-600">
         This pickleball item may have been discontinued or is currently unavailable.
       </p>
-      <Link href="/products" className="mt-6">
-        <Button>Back to Catalog</Button>
+      <Link
+        href="/products"
+        className={buttonVariants({ className: "mt-6" })}
+      >
+        Back to Catalog
       </Link>
     </main>
   );

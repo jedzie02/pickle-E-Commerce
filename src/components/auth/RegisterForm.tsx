@@ -16,7 +16,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 const initialState: AuthActionState = {};
@@ -47,12 +46,15 @@ export function RegisterForm({
   return (
     <Card className="w-full max-w-md rounded-lg border-[#DCE2DC] bg-white shadow-none">
       <CardHeader className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
+        <Link
+          href="/"
+          className="inline-block w-fit text-xs font-bold uppercase tracking-wider text-[#1B5E3F] underline-offset-4 hover:underline"
+        >
           {BRAND.name}
-        </p>
-        <CardTitle className="font-display text-2xl font-extrabold text-[#0E2439]">
+        </Link>
+        <h1 className="font-display text-2xl font-extrabold text-[#0E2439]">
           Create an account
-        </CardTitle>
+        </h1>
         <CardDescription className="text-[#5A6772]">
           Track your pickleball orders and save delivery details in the Philippines.
         </CardDescription>
@@ -68,9 +70,9 @@ export function RegisterForm({
           <input type="hidden" name="next" value={nextPath} />
 
           <div className="space-y-1.5">
-            <Label htmlFor="fullName">Full Name</Label>
+            <Label htmlFor="register-full-name">Full Name</Label>
             <Input
-              id="fullName"
+              id="register-full-name"
               name="fullName"
               type="text"
               required
@@ -80,9 +82,9 @@ export function RegisterForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="register-email">Email</Label>
             <Input
-              id="email"
+              id="register-email"
               name="email"
               type="email"
               required
@@ -93,9 +95,9 @@ export function RegisterForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="register-password">Password</Label>
             <Input
-              id="password"
+              id="register-password"
               name="password"
               type="password"
               required

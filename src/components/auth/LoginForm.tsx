@@ -12,7 +12,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 const initialState: AuthActionState = {};
@@ -26,12 +25,15 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
   return (
     <Card className="w-full max-w-md rounded-lg border-[#DCE2DC] bg-white shadow-none">
       <CardHeader className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
+        <Link
+          href="/"
+          className="inline-block w-fit text-xs font-bold uppercase tracking-wider text-[#1B5E3F] underline-offset-4 hover:underline"
+        >
           {BRAND.name}
-        </p>
-        <CardTitle className="font-display text-2xl font-extrabold text-[#0E2439]">
+        </Link>
+        <h1 className="font-display text-2xl font-extrabold text-[#0E2439]">
           Sign in to your account
-        </CardTitle>
+        </h1>
         <CardDescription className="text-[#5A6772]">
           Access your orders, saved Philippine shipping addresses, and checkout.
         </CardDescription>
@@ -41,9 +43,9 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
           <input type="hidden" name="next" value={nextPath} />
 
           <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="login-email">Email</Label>
             <Input
-              id="email"
+              id="login-email"
               name="email"
               type="email"
               required
@@ -54,7 +56,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="login-password">Password</Label>
               <Link
                 href="/forgot-password"
                 className="text-xs font-semibold text-[#1B5E3F] underline-offset-4 hover:underline"
@@ -63,7 +65,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
               </Link>
             </div>
             <Input
-              id="password"
+              id="login-password"
               name="password"
               type="password"
               required

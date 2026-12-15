@@ -90,6 +90,7 @@ export function StoreSettingsForm({
                 src={previewQrUrl}
                 alt="Store GCash QR Preview"
                 fill
+                loading="eager"
                 sizes="160px"
                 className="object-contain p-2"
               />

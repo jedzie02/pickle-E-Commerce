@@ -9,7 +9,7 @@ import { formatPhp } from "@/lib/utils/currency";
 import { GcashPaymentForm } from "@/components/checkout/GcashPaymentForm";
 import { TrackOrderLookupForm } from "@/components/storefront/TrackOrderLookupForm";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
@@ -251,15 +251,17 @@ async function TrackOrderContent({
       ) : null}
 
       <div className="flex flex-wrap gap-3">
-        <Link href="/orders/track">
-          <Button variant="outline" size="sm">
-            Look Up Another Order
-          </Button>
+        <Link
+          href="/orders/track"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          Look Up Another Order
         </Link>
-        <Link href="/products">
-          <Button variant="ghost" size="sm">
-            Continue Shopping
-          </Button>
+        <Link
+          href="/products"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          Continue Shopping
         </Link>
       </div>
     </div>

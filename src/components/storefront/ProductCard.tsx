@@ -75,6 +75,7 @@ export function ProductCard({
               src={product.primaryImageUrl}
               alt={product.name}
               fill
+              loading={index < 4 ? "eager" : undefined}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               className={
                 specRows

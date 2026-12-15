@@ -10,7 +10,7 @@ import {
 import { formatPhp } from "@/lib/utils/currency";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { KpiCards } from "@/components/admin/KpiCards";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function AdminDashboardContent() {
@@ -33,13 +33,17 @@ async function AdminDashboardContent() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/admin/products/new">
-            <Button size="sm">Add Product</Button>
+          <Link
+            href="/admin/products/new"
+            className={buttonVariants({ size: "sm" })}
+          >
+            Add Product
           </Link>
-          <Link href="/admin/reports">
-            <Button variant="outline" size="sm">
-              Sales Reports
-            </Button>
+          <Link
+            href="/admin/reports"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            Sales Reports
           </Link>
         </div>
       </div>
@@ -54,8 +58,11 @@ async function AdminDashboardContent() {
               verification
             </p>
           </div>
-          <Link href="/admin/orders?payment=pending_verification">
-            <Button size="sm">Review Verification Queue</Button>
+          <Link
+            href="/admin/orders?payment=pending_verification"
+            className={buttonVariants({ size: "sm" })}
+          >
+            Review Verification Queue
           </Link>
         </div>
       ) : null}
@@ -107,10 +114,14 @@ async function AdminDashboardContent() {
                         {formatPhp(ord.total_centavos)}
                       </td>
                       <td className="py-2.5 text-right">
-                        <Link href={`/admin/orders/${ord.id}`}>
-                          <Button variant="outline" size="sm">
-                            Open
-                          </Button>
+                        <Link
+                          href={`/admin/orders/${ord.id}`}
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "sm",
+                          })}
+                        >
+                          Open
                         </Link>
                       </td>
                     </tr>

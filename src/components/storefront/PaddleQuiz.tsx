@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useCart } from "@/components/cart/CartProvider";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -324,10 +324,12 @@ export function PaddleQuiz({
                         <div className="flex flex-wrap gap-2">
                           <Link
                             href={`/products/${recommendation.paddle.slug}`}
+                            className={buttonVariants({
+                              variant: "outline",
+                              size: "sm",
+                            })}
                           >
-                            <Button type="button" variant="outline" size="sm">
-                              View Details
-                            </Button>
+                            View Details
                           </Link>
                           <Button
                             type="button"

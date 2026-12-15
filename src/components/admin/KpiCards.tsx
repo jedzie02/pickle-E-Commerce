@@ -74,7 +74,8 @@ export function KpiCards({ metrics }: { metrics: DashboardMetrics }) {
             href="/admin/inventory"
             className="mt-1 inline-block text-xs font-medium text-emerald-700 hover:underline"
           >
-            Check inventory ({metrics.customerCount} customers)
+            Check inventory ({metrics.customerCount}{" "}
+            {metrics.customerCount === 1 ? "customer" : "customers"})
           </Link>
         </CardContent>
       </Card>

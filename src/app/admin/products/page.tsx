@@ -8,7 +8,7 @@ import {
 import { formatPhp } from "@/lib/utils/currency";
 import { AdminPageSkeleton } from "@/components/admin/AdminPageSkeleton";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function AdminProductsContent() {
@@ -31,8 +31,8 @@ async function AdminProductsContent() {
             Manage catalog pricing, active status, variations, and product photos.
           </p>
         </div>
-        <Link href="/admin/products/new">
-          <Button>Add Product</Button>
+        <Link href="/admin/products/new" className={buttonVariants()}>
+          Add Product
         </Link>
       </div>
 
@@ -111,10 +111,14 @@ async function AdminProductsContent() {
                         </span>
                       </td>
                       <td className="py-3 text-right">
-                        <Link href={`/admin/products/${p.id}`}>
-                          <Button variant="outline" size="sm">
-                            Manage
-                          </Button>
+                        <Link
+                          href={`/admin/products/${p.id}`}
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "sm",
+                          })}
+                        >
+                          Manage
                         </Link>
                       </td>
                     </tr>

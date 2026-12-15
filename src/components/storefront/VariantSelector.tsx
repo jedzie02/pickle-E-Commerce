@@ -354,6 +354,7 @@ export function VariantSelector({
                     <button
                       key={v.id}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => handleSelectVariant(v)}
                       className={`rounded-xl border px-3.5 py-2 text-left text-sm transition ${
                         isSelected

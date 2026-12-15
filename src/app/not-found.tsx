@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function RootNotFound() {
   return (
@@ -9,11 +9,14 @@ export default function RootNotFound() {
         The page you are looking for does not exist or may have been moved.
       </p>
       <div className="mt-6 flex gap-3">
-        <Link href="/">
-          <Button>Back Home</Button>
+        <Link href="/" className={buttonVariants()}>
+          Back Home
         </Link>
-        <Link href="/products">
-          <Button variant="outline">Browse Catalog</Button>
+        <Link
+          href="/products"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Browse Catalog
         </Link>
       </div>
     </main>

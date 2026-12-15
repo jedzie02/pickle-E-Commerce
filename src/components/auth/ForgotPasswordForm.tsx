@@ -15,7 +15,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 const initialState: AuthActionState = {};
@@ -33,12 +32,15 @@ export function ForgotPasswordForm({
   return (
     <Card className="w-full max-w-md rounded-lg border-[#DCE2DC] bg-white shadow-none">
       <CardHeader className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#1B5E3F]">
+        <Link
+          href="/"
+          className="inline-block w-fit text-xs font-bold uppercase tracking-wider text-[#1B5E3F] underline-offset-4 hover:underline"
+        >
           {BRAND.name}
-        </p>
-        <CardTitle className="font-display text-2xl font-extrabold text-[#0E2439]">
+        </Link>
+        <h1 className="font-display text-2xl font-extrabold text-[#0E2439]">
           Reset your password
-        </CardTitle>
+        </h1>
         <CardDescription className="text-[#5A6772]">
           Enter the email linked to your account and we&apos;ll send you a reset link.
         </CardDescription>

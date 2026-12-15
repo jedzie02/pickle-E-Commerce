@@ -17,7 +17,7 @@ import {
   HeroSpotlightLand,
 } from "@/components/motion/StorefrontMotion";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 async function ClubhousePickSpotlight() {
   await io();
@@ -208,32 +208,39 @@ export default function HomePage() {
             </div>
             <div className="flex flex-wrap gap-3">
               <HeroButtonMotion index={0} primary>
-                <Link href="/products">
-                  <Button size="lg" className="h-auto px-6 py-3 text-sm sm:text-base">
-                    Browse All Gear
-                  </Button>
+                <Link
+                  href="/products"
+                  className={buttonVariants({
+                    size: "lg",
+                    className: "h-auto px-6 py-3 text-sm sm:text-base",
+                  })}
+                >
+                  Browse All Gear
                 </Link>
               </HeroButtonMotion>
               <HeroButtonMotion index={1}>
-                <Link href="/products?inStock=true">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="h-auto px-6 py-3 text-sm sm:text-base"
-                  >
-                    In-Stock Ready to Ship
-                  </Button>
+                <Link
+                  href="/products?inStock=true"
+                  className={buttonVariants({
+                    size: "lg",
+                    variant: "outline",
+                    className: "h-auto px-6 py-3 text-sm sm:text-base",
+                  })}
+                >
+                  In-Stock Ready to Ship
                 </Link>
               </HeroButtonMotion>
               <HeroButtonMotion index={2}>
-                <Link href="/products#paddle-quiz">
-                  <Button
-                    size="lg"
-                    variant="secondary"
-                    className="h-auto border border-[#DCE2DC] px-6 py-3 text-sm sm:text-base"
-                  >
-                    Take the 30s Paddle Quiz
-                  </Button>
+                <Link
+                  href="/products#paddle-quiz"
+                  className={buttonVariants({
+                    size: "lg",
+                    variant: "secondary",
+                    className:
+                      "h-auto border border-[#DCE2DC] px-6 py-3 text-sm sm:text-base",
+                  })}
+                >
+                  Take the 30s Paddle Quiz
                 </Link>
               </HeroButtonMotion>
             </div>

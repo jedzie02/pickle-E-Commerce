@@ -6,7 +6,7 @@ import type { AdminOrderViewFilter } from "@/lib/validators/order.validator";
 import { formatPhp } from "@/lib/utils/currency";
 import { CsvDownloadButton } from "@/components/admin/CsvDownloadButton";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const TABS: Array<{ key: AdminOrderViewFilter; label: string }> = [
@@ -184,10 +184,14 @@ export function OrdersTable({
                         {new Date(ord.created_at).toLocaleDateString("en-PH")}
                       </td>
                       <td className="py-3 text-right">
-                        <Link href={`/admin/orders/${ord.id}`}>
-                          <Button variant="outline" size="sm">
-                            Manage
-                          </Button>
+                        <Link
+                          href={`/admin/orders/${ord.id}`}
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "sm",
+                          })}
+                        >
+                          Manage
                         </Link>
                       </td>
                     </tr>

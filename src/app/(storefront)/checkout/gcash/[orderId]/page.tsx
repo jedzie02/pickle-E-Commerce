@@ -11,7 +11,7 @@ import {
 import { getStoreSettings } from "@/lib/services/settings.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { GcashPaymentForm } from "@/components/checkout/GcashPaymentForm";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 async function GcashCheckoutContent({
   params,
@@ -87,10 +87,11 @@ async function GcashCheckoutContent({
             and submit your 13-digit reference number.
           </p>
         </div>
-        <Link href={orderStatusHref}>
-          <Button variant="outline" size="sm">
-            View Order
-          </Button>
+        <Link
+          href={orderStatusHref}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          View Order
         </Link>
       </div>
 
