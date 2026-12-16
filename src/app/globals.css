@@ -159,6 +159,73 @@ body {
   animation: telemetry-top-lock 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes court-blueprint-draw {
+  0% {
+    stroke-dashoffset: 160;
+    opacity: 0.35;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.9;
+  }
+}
+
+@keyframes court-net-sweep {
+  0%,
+  100% {
+    transform: scaleX(0.3);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes court-ball-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes net-line-scan {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.animate-court-blueprint-draw {
+  stroke-dasharray: 160;
+  animation: court-blueprint-draw 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-court-net-sweep {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: court-net-sweep 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-court-ball-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: court-ball-pulse 1.6s ease-in-out infinite;
+}
+
+.animate-net-line-scan {
+  animation: net-line-scan 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-court-marquee {
     animation: none;
@@ -177,6 +244,17 @@ body {
   }
 
   .animate-telemetry-top-lock {
+    animation: none;
+  }
+
+  .animate-court-blueprint-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .animate-court-net-sweep,
+  .animate-court-ball-pulse,
+  .animate-net-line-scan {
     animation: none;
   }
 }

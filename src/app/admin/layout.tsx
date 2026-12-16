@@ -13,6 +13,7 @@ import {
 import { MobileNavMenu } from "@/components/layout/MobileNavMenu";
 import { ADMIN_NAV_LINKS } from "@/components/layout/nav-links";
 import { Button } from "@/components/ui/button";
+import { NetLineLoader } from "@/components/ui/NetLineLoader";
 
 async function AdminGuard({ children }: { children: React.ReactNode }) {
   await io();
@@ -91,9 +92,7 @@ export default function AdminLayout({
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-neutral-500">
-          Verifying admin access...
-        </div>
+        <NetLineLoader variant="fullscreen" label="Verifying Admin Access" />
       }
     >
       <AdminGuard>{children}</AdminGuard>
