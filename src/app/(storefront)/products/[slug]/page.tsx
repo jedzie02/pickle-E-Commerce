@@ -88,7 +88,10 @@ export default function ProductDetailPage({
       <div className="mx-auto w-full max-w-[1600px] px-4 py-8 sm:px-8 sm:py-10 lg:px-12">
         <Suspense
           fallback={
-            <div className="grid gap-8 lg:grid-cols-12">
+            <div
+              data-products-loading="true"
+              className="grid gap-8 lg:grid-cols-12"
+            >
               <div className="aspect-square animate-pulse rounded-2xl bg-[#F4F5F6] lg:col-span-7" />
               <div className="h-96 animate-pulse rounded-2xl bg-[#F4F5F6] lg:col-span-5" />
             </div>

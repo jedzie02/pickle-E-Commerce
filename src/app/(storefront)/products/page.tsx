@@ -155,7 +155,10 @@ export default function ProductsPage({
       <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 sm:px-8 lg:px-12">
         <Suspense
           fallback={
-            <div className="grid gap-5 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div
+              data-products-loading="true"
+              className="grid gap-5 pt-8 sm:grid-cols-2 lg:grid-cols-4"
+            >
               {Array.from({ length: 8 }).map((_, i) => (
                 <div
                   key={i}

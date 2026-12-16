@@ -288,7 +288,10 @@ export default function HomePage() {
           <HeroSpotlightLand className="lg:col-span-7">
             <Suspense
               fallback={
-                <div className="h-[340px] animate-pulse rounded-2xl bg-[#171A21]" />
+                <div
+                  data-products-loading="true"
+                  className="h-[340px] animate-pulse rounded-2xl bg-[#171A21]"
+                />
               }
             >
               <PosterHeroSpotlight />
@@ -327,7 +330,10 @@ export default function HomePage() {
       <div className="mx-auto w-full max-w-[1600px] px-4 py-14 sm:px-8 lg:px-12 lg:py-16">
         <Suspense
           fallback={
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div
+              data-products-loading="true"
+              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+            >
               {Array.from({ length: 4 }).map((_, i) => (
                 <div
                   key={i}
