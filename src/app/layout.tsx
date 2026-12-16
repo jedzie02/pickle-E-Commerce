@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope, Oswald } from "next/font/google";
 import { BRAND } from "@/lib/brand";
@@ -53,9 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${manrope.variable} ${jetbrainsMono.variable} ${oswald.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
-        <Suspense fallback={null}>
-          <RouteProgressBar />
-        </Suspense>
+        <RouteProgressBar />
         <MotionProvider>
           {children}
           <Toaster theme="light" position="bottom-right" />

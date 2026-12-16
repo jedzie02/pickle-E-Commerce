@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NetLineLoader } from "@/components/ui/NetLineLoader";
 
-const MIN_CURTAIN_MS = 650;
+const INITIAL_HOLD_MS = 500;
+const NAV_MIN_CURTAIN_MS = 650;
 const EXIT_FADE_MS = 280;
 const SAFETY_TIMEOUT_MS = 4500;
 
@@ -24,31 +25,53 @@ function prefersReducedMotionNow(): boolean {
 }
 
 /**
- * Coordinates the top 2.5px Electric Court Volt (#D4F82A) route progress bar
- * and the Net-Line Full Curtain overlay:
- * - Shows a slight deliberate beat (~650ms) on initial load and route clicks
- * - Waits until all `[data-products-loading="true"]` Suspense fallbacks resolve
- *   so real products are already visible the moment the curtain lifts
- * - Skips artificial delay under `prefers-reduced-motion: reduce`
+ * Isolated listener for Next.js `usePathname` + `useSearchParams` inside its
+ * own `<Suspense>` boundary so the parent Net-Line curtain renders directly in
+ * the static PPR HTML shell on all routes (including dynamic `[id]`/`[slug]`).
  */
-export function RouteProgressBar() {
-  const pathname = usePathname();
+function RouteLocationListener({
+  onRouteChange,
+}: {
+  onRouteChange: (pathname: string) => void;
+}) {
+  const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
   const routeKey = `${pathname}?${searchParams?.toString() ?? ""}`;
+  const prevRef = useRef(routeKey);
 
+  useEffect(() => {
+    if (prevRef.current !== routeKey) {
+      prevRef.current = routeKey;
+      onRouteChange(pathname);
+    }
+  }, [pathname, routeKey, onRouteChange]);
+
+  return null;
+}
+
+/**
+ * Single unified loading overlay + top Electric Court Volt (#D4F82A) route bar:
+ * - Renders `curtainPhase = "open"` directly in the initial static HTML shell
+ *   so refreshing the site NEVER flashes the landing page before the curtain.
+ * - Acts as the ONLY visible Net-Line loader (route `loading.tsx` files render
+ *   silent `[data-products-loading="true"]` sentinels) so users never see two
+ *   stacked or restarting loading screens.
+ * - Waits for both a slight beat and all `[data-products-loading="true"]`
+ *   fallbacks to resolve before fading out cleanly to reveal loaded products.
+ */
+export function RouteProgressBar() {
   const [barVisible, setBarVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const [curtainPhase, setCurtainPhase] = useState<"idle" | "open" | "exiting">(
-    "idle"
+    "open"
   );
   const [curtainLabel, setCurtainLabel] = useState(
     "Loading Court Gear · PHP Inventory"
   );
 
-  const activeRef = useRef(false);
+  const activeRef = useRef(true);
   const startedAtRef = useRef(0);
-  const waitingForRouteChangeRef = useRef(false);
-  const prevRouteRef = useRef(routeKey);
+  const minHoldRef = useRef(INITIAL_HOLD_MS);
 
   const trickleRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const readyPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -56,7 +79,7 @@ export function RouteProgressBar() {
   const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const observerRef = useRef<MutationObserver | null>(null);
 
-  function clearAllTimers() {
+  const clearAllTimers = useCallback(() => {
     if (trickleRef.current) {
       clearInterval(trickleRef.current);
       trickleRef.current = null;
@@ -77,12 +100,11 @@ export function RouteProgressBar() {
       observerRef.current.disconnect();
       observerRef.current = null;
     }
-  }
+  }, []);
 
-  function completeCurtainNow() {
+  const completeCurtainNow = useCallback(() => {
     if (!activeRef.current) return;
     activeRef.current = false;
-    waitingForRouteChangeRef.current = false;
     clearAllTimers();
 
     setProgress(1);
@@ -92,13 +114,13 @@ export function RouteProgressBar() {
       setCurtainPhase("idle");
       setBarVisible(false);
       setProgress(0);
-    }, prefersReducedMotionNow() ? 120 : EXIT_FADE_MS);
-  }
+    }, prefersReducedMotionNow() ? 100 : EXIT_FADE_MS);
+  }, [clearAllTimers]);
 
-  function waitForDelayAndProducts() {
+  const waitForDelayAndProducts = useCallback(() => {
     if (!activeRef.current) return;
 
-    const minDelay = prefersReducedMotionNow() ? 0 : MIN_CURTAIN_MS;
+    const minDelay = prefersReducedMotionNow() ? 0 : minHoldRef.current;
 
     const checkReady = () => {
       if (!activeRef.current) return;
@@ -108,7 +130,6 @@ export function RouteProgressBar() {
       );
 
       if (elapsed >= minDelay && !productsStillLoading) {
-        // Wait 1 paint frame so newly streamed products are painted underneath
         requestAnimationFrame(() => {
           completeCurtainNow();
         });
@@ -126,73 +147,62 @@ export function RouteProgressBar() {
 
     if (readyPollRef.current) clearInterval(readyPollRef.current);
     readyPollRef.current = setInterval(checkReady, 50);
-  }
+  }, [completeCurtainNow]);
 
-  function startTransition(targetPathname: string, expectRouteChange: boolean) {
-    clearAllTimers();
-    activeRef.current = true;
-    waitingForRouteChangeRef.current = expectRouteChange;
+  const handleRouteSettled = useCallback(() => {
+    if (!activeRef.current) return;
+    setTimeout(() => {
+      waitForDelayAndProducts();
+    }, 0);
+  }, [waitForDelayAndProducts]);
+
+  const startNavTransition = useCallback(
+    (targetPathname: string) => {
+      clearAllTimers();
+      activeRef.current = true;
+      startedAtRef.current = performance.now();
+      minHoldRef.current = NAV_MIN_CURTAIN_MS;
+
+      setCurtainLabel(getRouteLoaderLabel(targetPathname));
+      setBarVisible(true);
+      setProgress(0.18);
+      setCurtainPhase("open");
+
+      trickleRef.current = setInterval(() => {
+        setProgress((prev) => {
+          if (prev >= 0.88) return prev;
+          return prev + Math.max(0.03, (0.9 - prev) * 0.22);
+        });
+      }, 150);
+
+      safetyRef.current = setTimeout(() => {
+        completeCurtainNow();
+      }, SAFETY_TIMEOUT_MS);
+    },
+    [clearAllTimers, completeCurtainNow]
+  );
+
+  // Initial SSR-rendered curtain: sync label to current path, wait for beat + products, then lift
+  useEffect(() => {
     startedAtRef.current = performance.now();
+    minHoldRef.current = INITIAL_HOLD_MS;
 
-    setCurtainLabel(getRouteLoaderLabel(targetPathname));
-    setBarVisible(true);
-    setProgress(0.18);
-    setCurtainPhase("open");
-
-    trickleRef.current = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 0.88) return prev;
-        return prev + Math.max(0.03, (0.9 - prev) * 0.22);
-      });
-    }, 150);
+    const currentLabel = getRouteLoaderLabel(window.location.pathname || "/");
+    const initLabelTimer = setTimeout(() => {
+      setCurtainLabel(currentLabel);
+    }, 0);
 
     safetyRef.current = setTimeout(() => {
       completeCurtainNow();
     }, SAFETY_TIMEOUT_MS);
 
-    if (!expectRouteChange) {
-      waitForDelayAndProducts();
-    }
-  }
-
-  // Initial page load beat: show slight curtain and lift once products are ready
-  useEffect(() => {
-    const reduced = prefersReducedMotionNow();
-    const productsLoadingOnMount = Boolean(
-      document.querySelector('[data-products-loading="true"]')
-    );
-
-    if (reduced && !productsLoadingOnMount) {
-      return;
-    }
-
-    const initTimer = setTimeout(() => {
-      startTransition(pathname, false);
-    }, 0);
+    waitForDelayAndProducts();
 
     return () => {
-      clearTimeout(initTimer);
+      clearTimeout(initLabelTimer);
       clearAllTimers();
     };
-    // Run once on initial mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Whenever route updates, wait for both minimum beat and streamed products
-  useEffect(() => {
-    if (prevRouteRef.current !== routeKey) {
-      prevRouteRef.current = routeKey;
-      if (activeRef.current) {
-        waitingForRouteChangeRef.current = false;
-        const settleTimer = setTimeout(() => {
-          waitForDelayAndProducts();
-        }, 0);
-        return () => clearTimeout(settleTimer);
-      }
-    }
-    return undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeKey]);
+  }, [clearAllTimers, completeCurtainNow, waitForDelayAndProducts]);
 
   // Trigger immediately on internal route clicks
   useEffect(() => {
@@ -239,7 +249,7 @@ export function RouteProgressBar() {
         return;
       }
 
-      startTransition(url.pathname, true);
+      startNavTransition(url.pathname);
     }
 
     document.addEventListener("click", handleDocumentClick, true);
@@ -247,11 +257,18 @@ export function RouteProgressBar() {
       document.removeEventListener("click", handleDocumentClick, true);
       clearAllTimers();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [clearAllTimers, startNavTransition]);
 
   return (
     <>
+      <noscript>
+        <style>{`[data-netline-curtain]{display:none!important;}`}</style>
+      </noscript>
+
+      <Suspense fallback={null}>
+        <RouteLocationListener onRouteChange={handleRouteSettled} />
+      </Suspense>
+
       {barVisible ? (
         <div
           aria-hidden="true"

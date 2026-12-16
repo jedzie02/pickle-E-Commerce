@@ -1,5 +1,9 @@
-import { NetLineLoader } from "@/components/ui/NetLineLoader";
-
 export default function RootLoading() {
-  return <NetLineLoader variant="fullscreen" label="Loading Store" />;
+  return (
+    <div
+      data-products-loading="true"
+      aria-hidden="true"
+      className="min-h-screen w-full bg-[#0E1014]"
+    />
+  );
 }
