@@ -226,6 +226,28 @@ body {
   animation: net-line-scan 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
+@keyframes paddle-touch-glint {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  38% {
+    transform: translateX(170%) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(170%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.animate-paddle-touch-glint {
+  animation: paddle-touch-glint 4.8s cubic-bezier(0.16, 1, 0.3, 1) 0.7s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-court-marquee {
     animation: none;
@@ -254,7 +276,8 @@ body {
 
   .animate-court-net-sweep,
   .animate-court-ball-pulse,
-  .animate-net-line-scan {
+  .animate-net-line-scan,
+  .animate-paddle-touch-glint {
     animation: none;
   }
 }

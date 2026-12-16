@@ -50,18 +50,16 @@ function RouteLocationListener({
 }
 
 /**
- * Single unified loading overlay + top Electric Court Volt (#D4F82A) route bar:
+ * Single unified Net-Line Full Curtain overlay:
  * - Renders `curtainPhase = "open"` directly in the initial static HTML shell
- *   so refreshing the site NEVER flashes the landing page before the curtain.
- * - Acts as the ONLY visible Net-Line loader (route `loading.tsx` files render
+ *   so refreshing the site never flashes the landing page before the curtain.
+ * - Acts as the only visible Net-Line loader (route `loading.tsx` files render
  *   silent `[data-products-loading="true"]` sentinels) so users never see two
  *   stacked or restarting loading screens.
  * - Waits for both a slight beat and all `[data-products-loading="true"]`
  *   fallbacks to resolve before fading out cleanly to reveal loaded products.
  */
 export function RouteProgressBar() {
-  const [barVisible, setBarVisible] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [curtainPhase, setCurtainPhase] = useState<"idle" | "open" | "exiting">(
     "open"
   );
@@ -73,17 +71,12 @@ export function RouteProgressBar() {
   const startedAtRef = useRef(0);
   const minHoldRef = useRef(INITIAL_HOLD_MS);
 
-  const trickleRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const readyPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const observerRef = useRef<MutationObserver | null>(null);
 
   const clearAllTimers = useCallback(() => {
-    if (trickleRef.current) {
-      clearInterval(trickleRef.current);
-      trickleRef.current = null;
-    }
     if (readyPollRef.current) {
       clearInterval(readyPollRef.current);
       readyPollRef.current = null;
@@ -107,13 +100,10 @@ export function RouteProgressBar() {
     activeRef.current = false;
     clearAllTimers();
 
-    setProgress(1);
     setCurtainPhase("exiting");
 
     exitTimerRef.current = setTimeout(() => {
       setCurtainPhase("idle");
-      setBarVisible(false);
-      setProgress(0);
     }, prefersReducedMotionNow() ? 100 : EXIT_FADE_MS);
   }, [clearAllTimers]);
 
@@ -164,16 +154,7 @@ export function RouteProgressBar() {
       minHoldRef.current = NAV_MIN_CURTAIN_MS;
 
       setCurtainLabel(getRouteLoaderLabel(targetPathname));
-      setBarVisible(true);
-      setProgress(0.18);
       setCurtainPhase("open");
-
-      trickleRef.current = setInterval(() => {
-        setProgress((prev) => {
-          if (prev >= 0.88) return prev;
-          return prev + Math.max(0.03, (0.9 - prev) * 0.22);
-        });
-      }, 150);
 
       safetyRef.current = setTimeout(() => {
         completeCurtainNow();
@@ -268,21 +249,6 @@ export function RouteProgressBar() {
       <Suspense fallback={null}>
         <RouteLocationListener onRouteChange={handleRouteSettled} />
       </Suspense>
-
-      {barVisible ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[2.5px] bg-[#0E1014]/35"
-        >
-          <div
-            style={{
-              transform: `scaleX(${progress})`,
-              opacity: progress >= 1 ? 0 : 1,
-            }}
-            className="h-full w-full origin-left bg-[#D4F82A] shadow-[0_0_10px_rgba(212,248,42,0.75)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-          />
-        </div>
-      ) : null}
 
       {curtainPhase !== "idle" ? (
         <div

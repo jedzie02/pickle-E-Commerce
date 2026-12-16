@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { CartBadgeLink } from "@/components/cart/CartBadgeLink";
+import { DesktopNavLinks } from "@/components/layout/DesktopNavLinks";
 import { MobileNavMenu } from "@/components/layout/MobileNavMenu";
 import {
   buildStoreNavLinks,
@@ -115,17 +116,7 @@ function StoreNavBrandAndLinks({
       >
         <BrandWordmark />
       </Link>
-      <nav className="hidden items-center gap-6 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.08em] text-[#A1A9B8] lg:flex xl:gap-7">
-        {links.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="transition hover:text-white focus-visible:text-[#D4F82A] focus-visible:outline-none"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <DesktopNavLinks links={links} />
     </div>
   );
 }

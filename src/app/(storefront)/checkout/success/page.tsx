@@ -10,6 +10,11 @@ import {
 } from "@/lib/services/order.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { ClearCartOnSuccess } from "@/components/checkout/ClearCartOnSuccess";
+import {
+  OrderConfirmationBadge,
+  OrderStatusRail,
+  ReceiptRevealCard,
+} from "@/components/checkout/OrderCelebrationMotion";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,87 +90,104 @@ async function SuccessContent({
   return (
     <div className="space-y-6">
       <ClearCartOnSuccess />
-      <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
-        <CardHeader className="space-y-2">
-          <Badge
-            variant="outline"
-            className={
-              isPaid
-                ? "w-fit border-[#1B5E3F]/30 bg-[#F7F8F5] text-[#1B5E3F]"
-                : "w-fit border-amber-300 bg-amber-50 text-amber-900"
-            }
-          >
-            {isPaid ? "Payment Confirmed" : "Verifying Payment"}
-          </Badge>
-          <CardTitle className="font-display text-2xl font-extrabold tracking-tight text-[#0E2439]">
-            {isPaid
-              ? `Thank you — ${order.order_number}`
-              : `Confirming Payment — ${order.order_number}`}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm text-[#5A6772]">
-          {isPaid ? (
-            <p className="rounded-md border border-[#1B5E3F]/20 bg-[#F7F8F5] p-3.5 text-[#0E2439]">
-              Payment confirmation was received and your order is now{" "}
-              <strong className="capitalize text-[#1B5E3F]">
-                {order.order_status}
-              </strong>
-              .
-            </p>
-          ) : (
-            <p className="rounded-md border border-amber-200 bg-amber-50 p-3.5 text-amber-900">
-              Your payment is being verified securely by Stripe webhook. Refresh this page or check your order status in a moment.
-            </p>
-          )}
-
-          <div className="flex items-center justify-between rounded-md border border-[#DCE2DC] bg-[#F7F8F5] px-4 py-3">
-            <span className="font-medium text-[#5A6772]">Order Total</span>
-            <span className="font-mono text-base font-bold tabular-nums text-[#0E2439]">
-              {formatPhp(order.total_centavos)}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link href={orderDetailsHref} className={buttonVariants()}>
-              {isGuestOrder ? "Track Order Status" : "View Order Details"}
-            </Link>
-            <Link
-              href="/products"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Continue Shopping
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-
-      {isGuestOrder && !current ? (
-        <Card className="rounded-lg border-[#DCE2DC] bg-[#F7F8F5] shadow-none">
-          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="space-y-1">
-              <p className="font-display text-sm font-bold text-[#0E2439]">
-                Save your details for next time?
-              </p>
-              <p className="text-xs text-[#5A6772]">
-                Create a free {BRAND.name} account to save Philippine shipping addresses and speed up future checkouts.
-              </p>
+      <ReceiptRevealCard>
+        <Card className="rounded-xl border-[#E5E7EB] bg-white shadow-none">
+          <CardHeader className="space-y-3">
+            <div className="flex items-center gap-4">
+              <OrderConfirmationBadge confirmed={isPaid} />
+              <div className="space-y-1">
+                <Badge
+                  variant="outline"
+                  className={
+                    isPaid
+                      ? "w-fit border-[#0E1014]/20 bg-[#F4F5F6] font-mono text-[11px] font-bold uppercase tracking-wider text-[#0E1014]"
+                      : "w-fit border-amber-300 bg-amber-50 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-900"
+                  }
+                >
+                  {isPaid ? "Payment Confirmed" : "Verifying Payment"}
+                </Badge>
+                <CardTitle className="font-display text-2xl font-extrabold uppercase tracking-tight text-[#0E1014]">
+                  {isPaid
+                    ? `Thank you — ${order.order_number}`
+                    : `Confirming Payment — ${order.order_number}`}
+                </CardTitle>
+              </div>
             </div>
-            <Link
-              href={
-                guestEmail
-                  ? `/register?email=${encodeURIComponent(guestEmail)}`
-                  : "/register"
-              }
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-                className: "shrink-0",
-              })}
-            >
-              Create Account
-            </Link>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm text-[#4B5563]">
+            <OrderStatusRail
+              orderStatus={order.order_status}
+              paymentStatus={order.payment_status}
+            />
+
+            {isPaid ? (
+              <p className="rounded-lg border border-[#E5E7EB] bg-[#F4F5F6] p-3.5 text-[#0E1014]">
+                Payment confirmation was received and your order is now{" "}
+                <strong className="capitalize text-[#15803D]">
+                  {order.order_status}
+                </strong>
+                .
+              </p>
+            ) : (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-amber-900">
+                Your payment is being verified securely by Stripe webhook. Refresh this page or check your order status in a moment.
+              </p>
+            )}
+
+            <div className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#F4F5F6] px-4 py-3">
+              <span className="font-medium text-[#4B5563]">Order Total</span>
+              <span className="font-mono text-base font-bold tabular-nums text-[#0E1014]">
+                {formatPhp(order.total_centavos)}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href={orderDetailsHref}
+                className={buttonVariants({ variant: "volt" })}
+              >
+                {isGuestOrder ? "Track Order Status" : "View Order Details"}
+              </Link>
+              <Link
+                href="/products"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Continue Shopping
+              </Link>
+            </div>
           </CardContent>
         </Card>
+      </ReceiptRevealCard>
+
+      {isGuestOrder && !current ? (
+        <ReceiptRevealCard delay={0.1}>
+          <Card className="rounded-xl border-[#E5E7EB] bg-[#F4F5F6] shadow-none">
+            <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+              <div className="space-y-1">
+                <p className="font-display text-sm font-bold uppercase tracking-wide text-[#0E1014]">
+                  Save your details for next time?
+                </p>
+                <p className="text-xs text-[#4B5563]">
+                  Create a free {BRAND.name} account to save Philippine shipping addresses and speed up future checkouts.
+                </p>
+              </div>
+              <Link
+                href={
+                  guestEmail
+                    ? `/register?email=${encodeURIComponent(guestEmail)}`
+                    : "/register"
+                }
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "shrink-0",
+                })}
+              >
+                Create Account
+              </Link>
+            </CardContent>
+          </Card>
+        </ReceiptRevealCard>
       ) : null}
     </div>
   );

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
+import { motion } from "motion/react";
+import { TELEMETRY_EASE } from "@/components/motion/StorefrontMotion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -63,7 +65,7 @@ export function ProductFilters({
 
   return (
     <div className="space-y-3">
-      {/* Scrollable Category Tabs */}
+      {/* Scrollable Category Tabs with shared-layout active pill */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         <button
           type="button"
@@ -71,13 +73,21 @@ export function ProductFilters({
             setCategory("");
             navigateWith({ category: "" });
           }}
-          className={
+          className={`relative shrink-0 cursor-pointer rounded-full px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
             category === ""
-              ? "shrink-0 cursor-pointer rounded-full bg-[#0E1014] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#D4F82A]"
-              : "shrink-0 cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#0E1014] transition hover:border-[#0E1014]"
-          }
+              ? "text-[#D4F82A]"
+              : "border border-[#E5E7EB] bg-white text-[#0E1014] hover:border-[#0E1014]"
+          }`}
         >
-          All Gear
+          {category === "" ? (
+            <motion.span
+              layoutId="desktop-category-pill"
+              transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full bg-[#0E1014]"
+            />
+          ) : null}
+          <span className="relative z-10">All Gear</span>
         </button>
         {categories.map((c) => {
           const isSelected = category === c.slug;
@@ -89,13 +99,21 @@ export function ProductFilters({
                 setCategory(c.slug);
                 navigateWith({ category: c.slug });
               }}
-              className={
+              className={`relative shrink-0 cursor-pointer rounded-full px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
                 isSelected
-                  ? "shrink-0 cursor-pointer rounded-full bg-[#0E1014] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#D4F82A]"
-                  : "shrink-0 cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#0E1014] transition hover:border-[#0E1014]"
-              }
+                  ? "text-[#D4F82A]"
+                  : "border border-[#E5E7EB] bg-white text-[#0E1014] hover:border-[#0E1014]"
+              }`}
             >
-              {c.name}
+              {isSelected ? (
+                <motion.span
+                  layoutId="desktop-category-pill"
+                  transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-[#0E1014]"
+                />
+              ) : null}
+              <span className="relative z-10">{c.name}</span>
             </button>
           );
         })}

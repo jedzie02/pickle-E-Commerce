@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { StorefrontProductCard } from "@/lib/services/product.service";
 import type { Playstyle, SkillLevel } from "@/types/domain.types";
 import { ProductCardMotion } from "@/components/motion/StorefrontMotion";
+import { MobileCardSpecBars } from "@/components/storefront/MobileCardSpecBars";
 import { QuickAddButton } from "@/components/storefront/QuickAddButton";
 import { formatPhp } from "@/lib/utils/currency";
 
@@ -172,30 +173,8 @@ export function ProductCard({
               </p>
             ) : null}
 
-            {/* Mobile visible spec bars */}
-            {specRows ? (
-              <div className="mt-3 space-y-1.5 rounded-lg bg-[#F4F5F6] px-2.5 py-2 sm:hidden">
-                {specRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="grid grid-cols-[48px_1fr_24px] items-center gap-2 text-xs"
-                  >
-                    <span className="font-mono text-[10px] uppercase text-[#4B5563]">
-                      {row.label}
-                    </span>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-[#E5E7EB]">
-                      <div
-                        style={{ width: `${row.value}%` }}
-                        className="h-full rounded-full bg-[#0E1014]"
-                      />
-                    </div>
-                    <span className="text-right font-mono text-[11px] font-bold tabular-nums text-[#0E1014]">
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+            {/* Mobile visible spec bars — scroll-triggered GPU scaleX sweeps */}
+            {specRows ? <MobileCardSpecBars rows={specRows} /> : null}
           </div>
         </Link>
 

@@ -7,6 +7,10 @@ import { RotateCcw, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useCart } from "@/components/cart/CartProvider";
+import {
+  launchBallToBag,
+  TELEMETRY_EASE,
+} from "@/components/motion/StorefrontMotion";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   extractAvailableGripSizes,
@@ -67,6 +71,7 @@ export function PaddleQuiz({
 }) {
   const { addItem, openDrawer } = useCart();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [skillLevel, setSkillLevel] = useState<SkillLevel | null>(null);
   const [playstyle, setPlaystyle] = useState<Playstyle | null>(null);
   const [gripSize, setGripSize] = useState<string | "any" | null>(null);
@@ -83,17 +88,26 @@ export function PaddleQuiz({
 
   if (paddles.length === 0) return null;
 
+  const progressRatio = step === 1 ? 0.33 : step === 2 ? 0.66 : 1;
+
+  function goToStep(next: 1 | 2 | 3 | 4) {
+    setDirection(next >= step ? 1 : -1);
+    setStep(next);
+  }
+
   function resetQuiz() {
+    setDirection(-1);
     setStep(1);
     setSkillLevel(null);
     setPlaystyle(null);
     setGripSize(null);
   }
 
-  function handleAddRecommended() {
+  function handleAddRecommended(sourceEl?: HTMLElement | null) {
     if (!recommendation) return;
     const { paddle, variant } = recommendation;
     addItem(variant.id, 1, variant.priceCentavos);
+    launchBallToBag(sourceEl ?? null);
     toast.success(`Added ${paddle.name} (${variant.title}) to your bag.`, {
       action: {
         label: "View Bag",
@@ -134,15 +148,27 @@ export function PaddleQuiz({
         </div>
       </div>
 
+      {/* Smooth Electric Court Volt Progress Bar */}
+      <div
+        aria-hidden="true"
+        className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+      >
+        <motion.div
+          animate={{ scaleX: progressRatio }}
+          transition={{ duration: 0.34, ease: TELEMETRY_EASE }}
+          className="h-full w-full origin-left rounded-full bg-[#D4F82A]"
+        />
+      </div>
+
       <div className="pt-4">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           {step === 1 ? (
             <motion.div
               key="step-1"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              initial={{ opacity: 0, x: direction * 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -direction * 24 }}
+              transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
               className="space-y-3"
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-[#A1A9B8]">
@@ -150,12 +176,13 @@ export function PaddleQuiz({
               </p>
               <div className="grid gap-3 sm:grid-cols-3">
                 {SKILL_OPTIONS.map((opt) => (
-                  <button
+                  <motion.button
                     key={opt.value}
                     type="button"
+                    whileTap={{ scale: 0.98 }}
                     onClick={() => {
                       setSkillLevel(opt.value);
-                      setStep(2);
+                      goToStep(2);
                     }}
                     className="group cursor-pointer rounded-xl border border-white/10 bg-[#171A21] p-4 text-left transition hover:border-[#D4F82A] hover:bg-[#1E232D]"
                   >
@@ -163,7 +190,7 @@ export function PaddleQuiz({
                       {opt.title}
                     </div>
                     <div className="mt-1 text-xs text-[#A1A9B8]">{opt.desc}</div>
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             </motion.div>
@@ -172,10 +199,10 @@ export function PaddleQuiz({
           {step === 2 ? (
             <motion.div
               key="step-2"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              initial={{ opacity: 0, x: direction * 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -direction * 24 }}
+              transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
               className="space-y-3"
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-[#A1A9B8]">
@@ -183,12 +210,13 @@ export function PaddleQuiz({
               </p>
               <div className="grid gap-3 sm:grid-cols-3">
                 {PLAYSTYLE_OPTIONS.map((opt) => (
-                  <button
+                  <motion.button
                     key={opt.value}
                     type="button"
+                    whileTap={{ scale: 0.98 }}
                     onClick={() => {
                       setPlaystyle(opt.value);
-                      setStep(3);
+                      goToStep(3);
                     }}
                     className="group cursor-pointer rounded-xl border border-white/10 bg-[#171A21] p-4 text-left transition hover:border-[#D4F82A] hover:bg-[#1E232D]"
                   >
@@ -196,7 +224,7 @@ export function PaddleQuiz({
                       {opt.title}
                     </div>
                     <div className="mt-1 text-xs text-[#A1A9B8]">{opt.desc}</div>
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             </motion.div>
@@ -205,10 +233,10 @@ export function PaddleQuiz({
           {step === 3 ? (
             <motion.div
               key="step-3"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              initial={{ opacity: 0, x: direction * 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -direction * 24 }}
+              transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
               className="space-y-3"
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-[#A1A9B8]">
@@ -216,28 +244,30 @@ export function PaddleQuiz({
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {gripOptions.map((size) => (
-                  <button
+                  <motion.button
                     key={size}
                     type="button"
+                    whileTap={{ scale: 0.97 }}
                     onClick={() => {
                       setGripSize(size);
-                      setStep(4);
+                      goToStep(4);
                     }}
                     className="cursor-pointer rounded-lg border border-white/15 bg-[#171A21] px-4 py-2.5 font-mono text-xs font-bold tabular-nums text-white transition hover:border-[#D4F82A] hover:text-[#D4F82A]"
                   >
                     {size}
-                  </button>
+                  </motion.button>
                 ))}
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => {
                     setGripSize("any");
-                    setStep(4);
+                    goToStep(4);
                   }}
                   className="cursor-pointer rounded-lg bg-[#D4F82A] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#0E1014] transition hover:bg-[#C3E81A]"
                 >
                   Any / Not Sure
-                </button>
+                </motion.button>
               </div>
             </motion.div>
           ) : null}
@@ -245,14 +275,19 @@ export function PaddleQuiz({
           {step === 4 ? (
             <motion.div
               key="step-4"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              initial={{ opacity: 0, x: direction * 24, scale: 0.98 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -direction * 24 }}
+              transition={{ duration: 0.3, ease: TELEMETRY_EASE }}
             >
               {recommendation ? (
-                <div className="flex flex-col gap-5 rounded-xl border border-white/15 bg-[#171A21] p-4 sm:flex-row sm:items-center">
-                  <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg bg-white p-2">
+                <div className="flex flex-col gap-5 rounded-xl border border-[#D4F82A]/30 bg-[#171A21] p-4 sm:flex-row sm:items-center">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.92 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.32, delay: 0.06, ease: TELEMETRY_EASE }}
+                    className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg bg-white p-2"
+                  >
                     {recommendation.paddle.primaryImageUrl ? (
                       <Image
                         src={recommendation.paddle.primaryImageUrl}
@@ -266,7 +301,7 @@ export function PaddleQuiz({
                         No Photo
                       </div>
                     )}
-                  </div>
+                  </motion.div>
 
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -275,13 +310,20 @@ export function PaddleQuiz({
                           ? "Closest In-Stock Match"
                           : "Exact Match"}
                       </span>
-                      {recommendation.matchReasons.map((reason) => (
-                        <span
+                      {recommendation.matchReasons.map((reason, rIdx) => (
+                        <motion.span
                           key={reason}
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: 0.22,
+                            delay: 0.1 + rIdx * 0.05,
+                            ease: TELEMETRY_EASE,
+                          }}
                           className="font-mono text-[11px] text-[#D4F82A]"
                         >
                           · {reason}
-                        </span>
+                        </motion.span>
                       ))}
                     </div>
 
@@ -320,7 +362,7 @@ export function PaddleQuiz({
                           type="button"
                           variant="volt"
                           size="sm"
-                          onClick={handleAddRecommended}
+                          onClick={(e) => handleAddRecommended(e.currentTarget)}
                           className="uppercase tracking-wider"
                         >
                           Add to Bag

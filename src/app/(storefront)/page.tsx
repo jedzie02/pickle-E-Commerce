@@ -10,11 +10,14 @@ import {
 } from "@/lib/services/product.service";
 import { formatPhp } from "@/lib/utils/currency";
 import {
+  CategoryTileMotion,
   HeroBounceStage,
   HeroButtonMotion,
   HeroFadeUp,
+  HeroParallaxCopy,
   HeroSpotlightLand,
 } from "@/components/motion/StorefrontMotion";
+import { VelocityMarquee } from "@/components/motion/VelocityMarquee";
 import { FloatingHeroPaddle } from "@/components/storefront/FloatingHeroPaddle";
 import { PaddleQuiz } from "@/components/storefront/PaddleQuiz";
 import { ProductCard } from "@/components/storefront/ProductCard";
@@ -208,26 +211,27 @@ async function HomeDropWallAndQuiz() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((c) => {
+            {categories.map((c, index) => {
               const itemCount = countByCategory.get(c.slug) ?? 0;
               return (
-                <Link
-                  key={c.id}
-                  href={`/products?category=${encodeURIComponent(c.slug)}`}
-                  className="group flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F4F5F6] px-5 py-5 transition hover:border-[#0E1014] hover:bg-[#0E1014] hover:text-white"
-                >
-                  <div>
-                    <span className="block font-display text-xl font-bold uppercase tracking-tight text-[#0E1014] group-hover:text-white">
-                      {c.name}
+                <CategoryTileMotion key={c.id} index={index}>
+                  <Link
+                    href={`/products?category=${encodeURIComponent(c.slug)}`}
+                    className="group flex items-center justify-between rounded-xl border border-[#E5E7EB] bg-[#F4F5F6] px-5 py-5 transition hover:border-[#0E1014] hover:bg-[#0E1014] hover:text-white"
+                  >
+                    <div>
+                      <span className="block font-display text-xl font-bold uppercase tracking-tight text-[#0E1014] group-hover:text-white">
+                        {c.name}
+                      </span>
+                      <span className="mt-1 block font-mono text-xs tabular-nums text-[#4B5563] group-hover:text-[#A1A9B8]">
+                        {itemCount} {itemCount === 1 ? "item" : "items"}
+                      </span>
+                    </div>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0E1014] transition group-hover:bg-[#D4F82A]">
+                      <ArrowUpRight className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none" />
                     </span>
-                    <span className="mt-1 block font-mono text-xs tabular-nums text-[#4B5563] group-hover:text-[#A1A9B8]">
-                      {itemCount} {itemCount === 1 ? "item" : "items"}
-                    </span>
-                  </div>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0E1014] transition group-hover:bg-[#D4F82A]">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </span>
-                </Link>
+                  </Link>
+                </CategoryTileMotion>
               );
             })}
           </div>
@@ -250,7 +254,7 @@ export default function HomePage() {
       {/* Full-Bleed Obsidian Court Asphalt Poster Hero */}
       <section className="relative z-20 overflow-x-clip bg-[#0E1014] text-white">
         <HeroBounceStage className="mx-auto grid w-full max-w-[1600px] items-center gap-10 px-4 pt-10 pb-10 sm:px-8 sm:pt-14 sm:pb-12 lg:grid-cols-12 lg:px-12 lg:pt-12 lg:pb-10">
-          <div className="space-y-6 lg:col-span-5">
+          <HeroParallaxCopy className="space-y-6 lg:col-span-5">
             <h1 className="animate-telemetry-mask font-display text-5xl font-bold uppercase leading-[0.94] tracking-[-0.02em] text-white sm:text-6xl lg:text-[4.5rem]">
               Built for Philippine Courts.
             </h1>
@@ -283,7 +287,7 @@ export default function HomePage() {
                 </Link>
               </HeroButtonMotion>
             </div>
-          </div>
+          </HeroParallaxCopy>
 
           <HeroSpotlightLand className="lg:col-span-7">
             <Suspense
@@ -300,31 +304,8 @@ export default function HomePage() {
         </HeroBounceStage>
       </section>
 
-      {/* Electric Court Volt Marquee Strip */}
-      <section
-        aria-label="Store highlights"
-        className="relative z-10 overflow-hidden border-y border-[#0E1014] bg-[#D4F82A] py-3 text-[#0E1014]"
-      >
-        <div className="animate-court-marquee">
-          {[0, 1].map((dup) => (
-            <div
-              key={dup}
-              aria-hidden={dup === 1 ? "true" : undefined}
-              className="flex shrink-0 items-center"
-            >
-              {MARQUEE_ITEMS.map((item) => (
-                <span
-                  key={`${dup}-${item}`}
-                  className="inline-flex items-center font-display text-sm font-bold uppercase tracking-[0.06em] sm:text-base"
-                >
-                  <span className="px-4">{item}</span>
-                  <span className="text-[#0E1014]/45">·</span>
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Scroll-Velocity-Reactive Electric Court Volt Marquee Strip */}
+      <VelocityMarquee items={MARQUEE_ITEMS} />
 
       {/* Pure Studio White Drop Wall + Category Grid + 30s Quiz */}
       <div className="mx-auto w-full max-w-[1600px] px-4 py-14 sm:px-8 lg:px-12 lg:py-16">

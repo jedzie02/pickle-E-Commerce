@@ -4,7 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ShieldCheck, Sparkles, Truck } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type PanInfo,
+} from "motion/react";
 import { toast } from "sonner";
 import { useCart } from "@/components/cart/CartProvider";
 import {
@@ -164,6 +169,19 @@ export function VariantSelector({
     setActiveImageIdx(idx);
   }
 
+  function handleGallerySwipeEnd(_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
+    if (images.length <= 1 || isZooming) return;
+    const swipedLeft = info.offset.x < -42 || info.velocity.x < -300;
+    const swipedRight = info.offset.x > 42 || info.velocity.x > 300;
+    if (swipedLeft) {
+      setImageDirection(1);
+      setActiveImageIdx((prev) => (prev + 1) % images.length);
+    } else if (swipedRight) {
+      setImageDirection(-1);
+      setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length);
+    }
+  }
+
   function handleSelectVariant(variant: ProductVariant) {
     setSelectedVariantId(variant.id);
     setFeedback(null);
@@ -225,12 +243,21 @@ export function VariantSelector({
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={activeImage.id}
+                  drag={
+                    images.length > 1 && !prefersReducedMotion && !isZooming
+                      ? "x"
+                      : false
+                  }
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.22}
+                  dragDirectionLock
+                  onDragEnd={handleGallerySwipeEnd}
                   initial={
                     prefersReducedMotion
                       ? false
                       : {
                           opacity: 0,
-                          x: imageDirection * 28,
+                          x: imageDirection * 32,
                           scale: imageDirection === 0 ? 0.97 : 1,
                         }
                   }
@@ -240,12 +267,12 @@ export function VariantSelector({
                       ? undefined
                       : {
                           opacity: 0,
-                          x: -imageDirection * 28,
+                          x: -imageDirection * 32,
                           scale: imageDirection === 0 ? 1.02 : 1,
                         }
                   }
-                  transition={{ duration: 0.24, ease: [0.2, 0.9, 0.3, 1] }}
-                  className="absolute inset-0 bg-[#F4F5F6]"
+                  transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
+                  className="absolute inset-0 touch-pan-y bg-[#F4F5F6]"
                 >
                   <div
                     className="relative h-full w-full bg-[#F4F5F6] transition-transform duration-150 ease-out motion-reduce:transition-none"
@@ -288,7 +315,32 @@ export function VariantSelector({
           </div>
 
           {images.length > 1 ? (
-            <div className="grid grid-cols-5 gap-2.5">
+            <>
+              {/* Mobile swipe pagination indicator pills */}
+              <div
+                className="flex items-center justify-center gap-1.5 sm:hidden"
+                aria-label="Product gallery pagination"
+              >
+                {images.map((img, idx) => {
+                  const isSelected = idx === activeImageIdx;
+                  return (
+                    <button
+                      key={`dot-${img.id}`}
+                      type="button"
+                      aria-label={`View photo ${idx + 1} of ${images.length}`}
+                      aria-current={isSelected ? "true" : undefined}
+                      onClick={() => handleSelectThumbnail(idx)}
+                      className={`h-1.5 cursor-pointer rounded-full transition-all duration-200 ${
+                        isSelected
+                          ? "w-6 bg-[#0E1014]"
+                          : "w-1.5 bg-[#D1D5DB] hover:bg-[#9CA3AF]"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-5 gap-2.5">
               {images.map((img, idx) => {
                 const isSelected = idx === activeImageIdx;
                 return (
@@ -319,7 +371,8 @@ export function VariantSelector({
                   </button>
                 );
               })}
-            </div>
+              </div>
+            </>
           ) : null}
         </div>
 

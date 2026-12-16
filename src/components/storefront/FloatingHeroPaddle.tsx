@@ -6,6 +6,7 @@ import {
   useInView,
   useMotionValue,
   useReducedMotion,
+  useScroll,
   useSpring,
   useTransform,
 } from "motion/react";
@@ -258,12 +259,22 @@ export function FloatingHeroPaddle({
   const [isTabVisible, setIsTabVisible] = useState(true);
   const [isHovering, setIsHovering] = useState(false);
 
-  // Zero-re-render pointer-reactive 3D tilt & studio specular sheen
+  // Zero-re-render pointer-reactive 3D tilt, specular sheen & scroll-driven court depth
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const springConfig = { stiffness: 220, damping: 26, mass: 0.6 };
   const smoothX = useSpring(pointerX, springConfig);
   const smoothY = useSpring(pointerY, springConfig);
+
+  const { scrollY } = useScroll();
+  const smoothScrollY = useSpring(scrollY, {
+    stiffness: 170,
+    damping: 26,
+    mass: 0.35,
+  });
+  const scrollGlideY = useTransform(smoothScrollY, [0, 480], [0, 72]);
+  const scrollTiltBoost = useTransform(smoothScrollY, [0, 480], [0, 10]);
+  const scrollScaleBoost = useTransform(smoothScrollY, [0, 480], [1, 1.05]);
 
   const rotateY = useTransform(smoothX, [-1, 1], [-6, 6]);
   const rotateX = useTransform(smoothY, [-1, 1], [6, -6]);
@@ -371,26 +382,38 @@ export function FloatingHeroPaddle({
         className="pointer-events-none absolute h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.13)_0%,rgba(212,248,42,0.07)_38%,transparent_72%)] sm:h-[400px] sm:w-[400px]"
       />
 
-      {/* Calm idle drift wrapper — automatically pauses offscreen, on hidden tab, or on hover */}
+      {/* Scroll-driven glide across the Volt marquee seam (GPU transform only) */}
       <motion.div
-        animate={
-          shouldDrift
-            ? {
-                y: [0, -5, 0],
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                y: scrollGlideY,
+                rotate: scrollTiltBoost,
+                scale: scrollScaleBoost,
               }
-            : { y: 0 }
         }
-        transition={
-          shouldDrift
-            ? {
-                duration: 5.2,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }
-            : { duration: 0.3, ease: TELEMETRY_EASE }
-        }
-        className="relative flex h-[360px] w-[300px] items-center justify-center sm:h-[430px] sm:w-[360px] lg:h-[500px] lg:w-[400px]"
       >
+        {/* Calm idle drift wrapper — automatically pauses offscreen, on hidden tab, or on hover */}
+        <motion.div
+          animate={
+            shouldDrift
+              ? {
+                  y: [0, -5, 0],
+                }
+              : { y: 0 }
+          }
+          transition={
+            shouldDrift
+              ? {
+                  duration: 5.2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }
+              : { duration: 0.3, ease: TELEMETRY_EASE }
+          }
+          className="relative flex h-[360px] w-[300px] items-center justify-center sm:h-[430px] sm:w-[360px] lg:h-[500px] lg:w-[400px]"
+        >
         {displaySrc ? (
           <motion.div
             initial={
@@ -407,6 +430,11 @@ export function FloatingHeroPaddle({
                   ? hoverRotation
                   : baseRotation,
             }}
+            whileTap={
+              prefersReducedMotion
+                ? undefined
+                : { scale: 0.98, rotate: baseRotation - 2.5 }
+            }
             transition={{
               opacity: { duration: prefersReducedMotion ? 0.18 : 0.4, ease: TELEMETRY_EASE },
               y: { duration: 0.58, ease: TELEMETRY_EASE },
@@ -431,34 +459,40 @@ export function FloatingHeroPaddle({
               className="max-h-[360px] max-w-[300px] object-contain drop-shadow-[0_32px_34px_rgba(0,0,0,0.85)] sm:max-h-[430px] sm:max-w-[360px] lg:max-h-[500px] lg:max-w-[400px]"
             />
 
-            {/* Silhouette-masked specular studio sheen on pointer hover (zero box spill) */}
-            {!prefersReducedMotion && processed?.dataUrl ? (
-              <div
-                aria-hidden="true"
-                style={{
-                  maskImage: `url(${processed.dataUrl})`,
-                  WebkitMaskImage: `url(${processed.dataUrl})`,
-                  maskSize: "contain",
-                  WebkitMaskSize: "contain",
-                  maskRepeat: "no-repeat",
-                  WebkitMaskRepeat: "no-repeat",
-                  maskPosition: "center",
-                  WebkitMaskPosition: "center",
-                }}
-                className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-300 ${
-                  isHovering ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                <motion.div
-                  style={{ x: sheenTranslateX }}
-                  className="h-full w-full bg-[linear-gradient(115deg,transparent_28%,rgba(255,255,255,0.22)_48%,rgba(212,248,42,0.12)_54%,transparent_72%)]"
-                />
-              </div>
-            ) : null}
+              {/* Silhouette-masked specular studio sheen: mouse-tracked on desktop, periodic glint on touchscreens */}
+              {!prefersReducedMotion && processed?.dataUrl ? (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    maskImage: `url(${processed.dataUrl})`,
+                    WebkitMaskImage: `url(${processed.dataUrl})`,
+                    maskSize: "contain",
+                    WebkitMaskSize: "contain",
+                    maskRepeat: "no-repeat",
+                    WebkitMaskRepeat: "no-repeat",
+                    maskPosition: "center",
+                    WebkitMaskPosition: "center",
+                  }}
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  {/* Desktop cursor-reactive sheen */}
+                  <motion.div
+                    style={{ x: sheenTranslateX }}
+                    className={`hidden h-full w-full bg-[linear-gradient(115deg,transparent_28%,rgba(255,255,255,0.22)_48%,rgba(212,248,42,0.12)_54%,transparent_72%)] transition-opacity duration-300 [@media(hover:hover)]:block ${
+                      isHovering ? "opacity-100" : "opacity-0"
+                    }`}
+                  />
+                  {/* Touch-device periodic carbon light glint (auto-pauses offscreen & tab hidden) */}
+                  {shouldDrift ? (
+                    <div className="animate-paddle-touch-glint hidden h-full w-1/2 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.28),rgba(212,248,42,0.14),transparent)] [@media(hover:none)]:block" />
+                  ) : null}
+                </div>
+              ) : null}
           </motion.div>
         ) : (
           <div className="h-[340px] w-[210px] animate-pulse rounded-[44%] bg-white/5" />
         )}
+        </motion.div>
       </motion.div>
     </div>
   );

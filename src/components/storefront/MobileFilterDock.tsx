@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
+import { motion } from "motion/react";
+import { TELEMETRY_EASE } from "@/components/motion/StorefrontMotion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -120,18 +122,26 @@ export function MobileFilterDock({
 
   return (
     <div className="flex items-center gap-2">
-      {/* Single-Row Scrollable Category Pills */}
+      {/* Single-Row Scrollable Category Pills with shared-layout active pill */}
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => selectCategory("")}
-          className={
+          className={`relative shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-all active:scale-[0.96] motion-reduce:active:scale-100 ${
             initialCategory === ""
-              ? "shrink-0 cursor-pointer rounded-full bg-[#0E1014] px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4F82A]"
-              : "shrink-0 cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0E1014] transition hover:border-[#0E1014]"
-          }
+              ? "text-[#D4F82A]"
+              : "border border-[#E5E7EB] bg-white text-[#0E1014] hover:border-[#0E1014]"
+          }`}
         >
-          All Gear
+          {initialCategory === "" ? (
+            <motion.span
+              layoutId="mobile-category-pill"
+              transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full bg-[#0E1014]"
+            />
+          ) : null}
+          <span className="relative z-10">All Gear</span>
         </button>
         {categories.map((c) => {
           const isSelected = initialCategory === c.slug;
@@ -140,13 +150,21 @@ export function MobileFilterDock({
               key={c.id}
               type="button"
               onClick={() => selectCategory(c.slug)}
-              className={
+              className={`relative shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-all active:scale-[0.96] motion-reduce:active:scale-100 ${
                 isSelected
-                  ? "shrink-0 cursor-pointer rounded-full bg-[#0E1014] px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4F82A]"
-                  : "shrink-0 cursor-pointer rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0E1014] transition hover:border-[#0E1014]"
-              }
+                  ? "text-[#D4F82A]"
+                  : "border border-[#E5E7EB] bg-white text-[#0E1014] hover:border-[#0E1014]"
+              }`}
             >
-              {c.name}
+              {isSelected ? (
+                <motion.span
+                  layoutId="mobile-category-pill"
+                  transition={{ duration: 0.24, ease: TELEMETRY_EASE }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-full bg-[#0E1014]"
+                />
+              ) : null}
+              <span className="relative z-10">{c.name}</span>
             </button>
           );
         })}
@@ -159,7 +177,7 @@ export function MobileFilterDock({
             <button
               type="button"
               aria-label="Open product filters"
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#0E1014] px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#171A21] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#0E1014] px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#171A21] active:scale-[0.96] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
             />
           }
         >
@@ -266,8 +284,8 @@ export function MobileFilterDock({
                       }
                       className={
                         isActive
-                          ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0E1014] px-3.5 py-1.5 text-xs font-bold text-[#D4F82A] transition"
-                          : "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F4F5F6] px-3.5 py-1.5 text-xs font-semibold text-[#0E1014] transition hover:border-[#0E1014] hover:bg-white"
+                          ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0E1014] px-3.5 py-1.5 text-xs font-bold text-[#D4F82A] transition active:scale-[0.96] motion-reduce:active:scale-100"
+                          : "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F4F5F6] px-3.5 py-1.5 text-xs font-semibold text-[#0E1014] transition hover:border-[#0E1014] hover:bg-white active:scale-[0.96] motion-reduce:active:scale-100"
                       }
                     >
                       <span>{opt.title}</span>
@@ -302,8 +320,8 @@ export function MobileFilterDock({
                       }
                       className={
                         isActive
-                          ? "inline-flex cursor-pointer items-center rounded-full bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-bold text-white transition"
-                          : "inline-flex cursor-pointer items-center rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0E1014] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+                          ? "inline-flex cursor-pointer items-center rounded-full bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-bold text-white transition active:scale-[0.96] motion-reduce:active:scale-100"
+                          : "inline-flex cursor-pointer items-center rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0E1014] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8] active:scale-[0.96] motion-reduce:active:scale-100"
                       }
                     >
                       {opt.label}

@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "motion/react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
 
 export const TELEMETRY_EASE = [0.16, 1, 0.3, 1] as const;
 export const BAG_CATCH_EVENT = "courtlab:bag-catch";
@@ -24,6 +30,29 @@ export function HeroFadeUp({
         ease: TELEMETRY_EASE,
         delay,
       }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function HeroParallaxCopy({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+  const smoothY = useSpring(scrollY, { stiffness: 180, damping: 28, mass: 0.35 });
+  const y = useTransform(smoothY, [0, 480], [0, -28]);
+  const opacity = useTransform(smoothY, [0, 460], [1, 0.72]);
+
+  return (
+    <motion.div
+      style={prefersReducedMotion ? undefined : { y, opacity }}
       className={className}
     >
       {children}
@@ -136,6 +165,32 @@ export function ProductCardMotion({
       transition={{
         duration: 0.34,
         delay: Math.min(index, 7) * 0.045,
+        ease: TELEMETRY_EASE,
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function CategoryTileMotion({
+  children,
+  index = 0,
+  className,
+}: {
+  children: ReactNode;
+  index?: number;
+  className?: string;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{
+        duration: 0.34,
+        delay: Math.min(index, 5) * 0.045,
         ease: TELEMETRY_EASE,
       }}
       className={className}

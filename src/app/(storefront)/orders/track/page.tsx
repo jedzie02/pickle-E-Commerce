@@ -7,6 +7,7 @@ import { getGuestOrderByToken } from "@/lib/services/order.service";
 import { getStoreSettings } from "@/lib/services/settings.service";
 import { formatPhp } from "@/lib/utils/currency";
 import { GcashPaymentForm } from "@/components/checkout/GcashPaymentForm";
+import { OrderStatusRail } from "@/components/checkout/OrderCelebrationMotion";
 import { TrackOrderLookupForm } from "@/components/storefront/TrackOrderLookupForm";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -117,6 +118,11 @@ async function TrackOrderContent({
           </Badge>
         </div>
       </div>
+
+      <OrderStatusRail
+        orderStatus={order.order_status}
+        paymentStatus={order.payment_status}
+      />
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
