@@ -119,7 +119,7 @@ export function NetLineLoader({
           aria-hidden="true"
           className="mt-4 h-1 w-52 overflow-hidden rounded-full bg-white/15 sm:w-60"
         >
-          <div className="animate-net-line-scan h-full w-2/5 rounded-full bg-[#D4F82A] motion-reduce:w-full" />
+          <div className="animate-net-line-scan h-full w-2/5 rounded-full bg-[#D4F82A]" />
         </div>
 
         <p className="mt-3 font-mono text-xs font-medium uppercase tracking-[0.18em] text-[#A1A9B8]">

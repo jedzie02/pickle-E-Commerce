@@ -272,9 +272,18 @@ export function FloatingHeroPaddle({
     damping: 26,
     mass: 0.35,
   });
-  const scrollGlideY = useTransform(smoothScrollY, [0, 480], [0, 72]);
-  const scrollTiltBoost = useTransform(smoothScrollY, [0, 480], [0, 10]);
-  const scrollScaleBoost = useTransform(smoothScrollY, [0, 480], [1, 1.05]);
+  const scrollGlideY = useTransform(smoothScrollY, (v) => {
+    if (prefersReducedMotion) return 0;
+    return (Math.max(0, Math.min(480, v)) / 480) * 72;
+  });
+  const scrollTiltBoost = useTransform(smoothScrollY, (v) => {
+    if (prefersReducedMotion) return 0;
+    return (Math.max(0, Math.min(480, v)) / 480) * 10;
+  });
+  const scrollScaleBoost = useTransform(smoothScrollY, (v) => {
+    if (prefersReducedMotion) return 1;
+    return 1 + (Math.max(0, Math.min(480, v)) / 480) * 0.05;
+  });
 
   const rotateY = useTransform(smoothX, [-1, 1], [-6, 6]);
   const rotateX = useTransform(smoothY, [-1, 1], [6, -6]);
@@ -384,15 +393,11 @@ export function FloatingHeroPaddle({
 
       {/* Scroll-driven glide across the Volt marquee seam (GPU transform only) */}
       <motion.div
-        style={
-          prefersReducedMotion
-            ? undefined
-            : {
-                y: scrollGlideY,
-                rotate: scrollTiltBoost,
-                scale: scrollScaleBoost,
-              }
-        }
+        style={{
+          y: scrollGlideY,
+          rotate: scrollTiltBoost,
+          scale: scrollScaleBoost,
+        }}
       >
         {/* Calm idle drift wrapper — automatically pauses offscreen, on hidden tab, or on hover */}
         <motion.div

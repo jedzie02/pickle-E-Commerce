@@ -276,7 +276,6 @@ body {
 
   .animate-court-net-sweep,
   .animate-court-ball-pulse,
-  .animate-net-line-scan,
   .animate-paddle-touch-glint {
     animation: none;
   }

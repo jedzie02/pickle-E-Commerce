@@ -47,14 +47,19 @@ export function HeroParallaxCopy({
   const prefersReducedMotion = useReducedMotion();
   const { scrollY } = useScroll();
   const smoothY = useSpring(scrollY, { stiffness: 180, damping: 28, mass: 0.35 });
-  const y = useTransform(smoothY, [0, 480], [0, -28]);
-  const opacity = useTransform(smoothY, [0, 460], [1, 0.72]);
+  const y = useTransform(smoothY, (v) => {
+    if (prefersReducedMotion) return 0;
+    const clamped = Math.max(0, Math.min(480, v));
+    return -(clamped / 480) * 28;
+  });
+  const opacity = useTransform(smoothY, (v) => {
+    if (prefersReducedMotion) return 1;
+    const clamped = Math.max(0, Math.min(460, v));
+    return 1 - (clamped / 460) * 0.28;
+  });
 
   return (
-    <motion.div
-      style={prefersReducedMotion ? undefined : { y, opacity }}
-      className={className}
-    >
+    <motion.div style={{ y, opacity }} className={className}>
       {children}
     </motion.div>
   );

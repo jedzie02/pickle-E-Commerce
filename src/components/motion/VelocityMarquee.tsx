@@ -60,10 +60,7 @@ export function VelocityMarquee({ items }: { items: readonly string[] }) {
       onMouseLeave={() => setPaused(false)}
       className="relative z-10 overflow-hidden border-y border-[#0E1014] bg-[#D4F82A] py-3 text-[#0E1014]"
     >
-      <motion.div
-        style={prefersReducedMotion ? undefined : { x }}
-        className="flex w-max will-change-transform"
-      >
+      <motion.div style={{ x }} className="flex w-max will-change-transform">
         {[0, 1].map((dup) => (
           <div
             key={dup}
