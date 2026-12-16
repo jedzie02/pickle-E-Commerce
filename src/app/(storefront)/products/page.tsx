@@ -8,6 +8,7 @@ import {
   listStorefrontProducts,
   normalizeProductFilters,
 } from "@/lib/services/product.service";
+import { MobileFilterDock } from "@/components/storefront/MobileFilterDock";
 import { PaddleDiscoveryFilters } from "@/components/storefront/PaddleDiscoveryFilters";
 import { PaddleQuiz } from "@/components/storefront/PaddleQuiz";
 import { ProductCard } from "@/components/storefront/ProductCard";
@@ -40,28 +41,45 @@ async function ProductsCatalog({
 
   return (
     <div className="space-y-8">
-      {/* Sticky Bold Horizontal Filter Dock */}
-      <div className="sticky top-[57px] z-20 -mx-4 border-b border-[#E5E7EB] bg-white/95 px-4 py-4 backdrop-blur-md sm:top-[61px] sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12">
-        <div className="mx-auto max-w-[1600px] space-y-3">
-          <ProductFilters
-            key={`${filters.query ?? ""}|${filters.categorySlug ?? ""}|${filters.sort ?? "newest"}|${Boolean(filters.inStockOnly)}`}
-            categories={categories}
-            initialQuery={filters.query ?? ""}
-            initialCategory={filters.categorySlug ?? ""}
-            initialSort={filters.sort ?? "newest"}
-            initialInStock={Boolean(filters.inStockOnly)}
-            initialLevel={filters.skillLevel}
-            initialPlaystyle={filters.playstyle}
-          />
-          <PaddleDiscoveryFilters
-            activeLevel={filters.skillLevel}
-            activePlaystyle={filters.playstyle}
-            skillLevelStock={skillLevelStock}
-            currentQuery={filters.query}
-            currentCategory={filters.categorySlug}
-            currentSort={filters.sort}
-            currentInStock={Boolean(filters.inStockOnly)}
-          />
+      {/* Sticky Filter Dock: Slim 1-row bar + bottom sheet on < lg, full horizontal dock on lg+ */}
+      <div className="sticky top-[57px] z-20 -mx-4 border-b border-[#E5E7EB] bg-white/95 px-4 py-2.5 backdrop-blur-md sm:top-[61px] sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12 lg:py-4">
+        <div className="mx-auto max-w-[1600px]">
+          <div className="lg:hidden">
+            <MobileFilterDock
+              key={`${filters.query ?? ""}|${filters.categorySlug ?? ""}|${filters.sort ?? "newest"}|${Boolean(filters.inStockOnly)}|${filters.skillLevel ?? ""}|${filters.playstyle ?? ""}`}
+              categories={categories}
+              initialQuery={filters.query ?? ""}
+              initialCategory={filters.categorySlug ?? ""}
+              initialSort={filters.sort ?? "newest"}
+              initialInStock={Boolean(filters.inStockOnly)}
+              initialLevel={filters.skillLevel}
+              initialPlaystyle={filters.playstyle}
+              skillLevelStock={skillLevelStock}
+              resultCount={products.length}
+            />
+          </div>
+
+          <div className="hidden space-y-3 lg:block">
+            <ProductFilters
+              key={`${filters.query ?? ""}|${filters.categorySlug ?? ""}|${filters.sort ?? "newest"}|${Boolean(filters.inStockOnly)}`}
+              categories={categories}
+              initialQuery={filters.query ?? ""}
+              initialCategory={filters.categorySlug ?? ""}
+              initialSort={filters.sort ?? "newest"}
+              initialInStock={Boolean(filters.inStockOnly)}
+              initialLevel={filters.skillLevel}
+              initialPlaystyle={filters.playstyle}
+            />
+            <PaddleDiscoveryFilters
+              activeLevel={filters.skillLevel}
+              activePlaystyle={filters.playstyle}
+              skillLevelStock={skillLevelStock}
+              currentQuery={filters.query}
+              currentCategory={filters.categorySlug}
+              currentSort={filters.sort}
+              currentInStock={Boolean(filters.inStockOnly)}
+            />
+          </div>
         </div>
       </div>
 
