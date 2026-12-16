@@ -14,15 +14,40 @@ import { BRAND } from "@/lib/brand";
 import { getCurrentUserWithProfile } from "@/lib/services/auth.service";
 import { listCategories } from "@/lib/services/category.service";
 import { getStoreSettings } from "@/lib/services/settings.service";
-import { formatPhp } from "@/lib/utils/currency";
 
-async function LiveStoreShippingNote() {
-  await io();
-  const settings = await getStoreSettings();
+function BrandWordmark() {
+  if (BRAND.logoUrl.startsWith("https://")) {
+    return (
+      <Image
+        src={BRAND.logoUrl}
+        alt={BRAND.name}
+        width={136}
+        height={34}
+        priority
+        unoptimized={BRAND.logoUrl.startsWith("https://")}
+        className="h-7 w-auto sm:h-8"
+      />
+    );
+  }
+
   return (
-    <span className="hidden whitespace-nowrap text-xs text-[#5A6772] xl:inline sm:text-sm">
-      Free Manila shipping over{" "}
-      {formatPhp(settings.free_shipping_threshold_centavos)}
+    <span className="inline-flex items-center gap-2">
+      <Image
+        src={BRAND.logoMarkUrl}
+        alt=""
+        width={28}
+        height={28}
+        priority
+        className="h-7 w-7 shrink-0 rounded-md ring-1 ring-white/15"
+      />
+      <span className="font-display text-lg font-bold uppercase tracking-wider text-white sm:text-xl">
+        {BRAND.name.replace(/\s+PH$/i, "")}
+      </span>
+      {/\bPH$/i.test(BRAND.name) ? (
+        <span className="hidden rounded bg-[#D4F82A] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#0E1014] sm:inline-block">
+          PH
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -45,30 +70,31 @@ async function AuthNavLinks() {
     return (
       <Link
         href="/login"
-        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#DCE2DC] bg-white px-2.5 py-2 text-xs font-medium text-[#0E2439] transition hover:bg-[#F7F8F5] sm:px-3.5 sm:text-sm"
+        className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition hover:border-white/30 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4F82A] sm:px-3.5 sm:py-2"
       >
-        <User className="h-4 w-4" />
-        Sign in
+        <User className="h-3.5 w-3.5" />
+        <span>Sign in</span>
       </Link>
     );
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
       {user.role === "admin" ? (
         <Link
           href="/admin"
-          className="rounded-full bg-[#C8E636] px-2.5 py-1 text-xs font-bold text-[#0E2439] transition hover:bg-[#b8d62d] sm:px-3"
+          className="hidden rounded-full bg-[#1D4ED8] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-[#1E40AF] sm:inline-block"
         >
           Admin
         </Link>
       ) : null}
       <Link
         href="/account"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2DC] bg-white px-2.5 py-2 text-xs font-medium text-[#0E2439] transition hover:bg-[#F7F8F5] sm:px-3.5 sm:text-sm"
+        aria-label="Account"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/5 p-2 text-xs font-semibold text-white transition hover:border-white/30 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4F82A] sm:px-3.5 sm:py-2"
       >
-        <User className="h-4 w-4" />
-        <span>Account</span>
+        <User className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Account</span>
       </Link>
     </div>
   );
@@ -80,29 +106,21 @@ function StoreNavBrandAndLinks({
   links: readonly NavLinkItem[];
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 sm:gap-6 lg:gap-8">
-      <MobileNavMenu links={links} className="lg:hidden" />
+    <div className="flex min-w-0 items-center gap-2.5 sm:gap-6 lg:gap-10">
+      <MobileNavMenu links={links} className="lg:hidden" tone="dark" />
       <Link
         href="/"
-        className="flex min-w-0 shrink-0 items-center"
+        className="flex min-w-0 shrink-0 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4F82A] rounded"
         aria-label={`${BRAND.name} Home`}
       >
-        <Image
-          src={BRAND.logoUrl}
-          alt={BRAND.name}
-          width={136}
-          height={34}
-          priority
-          unoptimized={BRAND.logoUrl.startsWith("https://")}
-          className="h-7 w-auto sm:h-9"
-        />
+        <BrandWordmark />
       </Link>
-      <nav className="hidden items-center gap-5 whitespace-nowrap text-sm font-medium text-[#5A6772] lg:flex xl:gap-6">
+      <nav className="hidden items-center gap-6 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.08em] text-[#A1A9B8] lg:flex xl:gap-7">
         {links.map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className="transition hover:text-[#0E2439]"
+            className="transition hover:text-white focus-visible:text-[#D4F82A] focus-visible:outline-none"
           >
             {item.label}
           </Link>
@@ -120,29 +138,20 @@ async function LiveCategoryNav() {
 
 export function Navbar() {
   return (
-    <header className="sticky top-0 z-30 border-b border-[#DCE2DC] bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0E1014]/95 text-white backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-8 sm:py-3.5 lg:px-12">
         <Suspense fallback={<StoreNavBrandAndLinks links={STORE_NAV_LINKS} />}>
           <LiveCategoryNav />
         </Suspense>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <Suspense
-            fallback={
-              <span className="hidden whitespace-nowrap text-xs text-[#5A6772] xl:inline sm:text-sm">
-                Free Manila shipping over ₱5,000
-              </span>
-            }
-          >
-            <LiveStoreShippingNote />
-          </Suspense>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <Suspense fallback={<CartBadgeLink />}>
             <LiveCartBadge />
           </Suspense>
 
           <Suspense
             fallback={
-              <span className="h-8 w-20 animate-pulse rounded-lg bg-[#DCE2DC]/60" />
+              <span className="h-8 w-20 animate-pulse rounded-full bg-white/10" />
             }
           >
             <AuthNavLinks />

@@ -1,36 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { motion, MotionConfig, useReducedMotion } from "motion/react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import type { SkillLevelStockTotals } from "@/lib/services/product.service";
 import type { Playstyle, SkillLevel } from "@/types/domain.types";
 
-const SKILL_LEVEL_CARDS: ReadonlyArray<{
+const SKILL_LEVEL_OPTIONS: ReadonlyArray<{
   value: SkillLevel;
   title: string;
-  subtitle: string;
-  tag: string;
 }> = [
-  {
-    value: "beginner",
-    title: "Beginner",
-    subtitle: "Easy to Use, Built for Confidence",
-    tag: "Forgiving sweet spot",
-  },
-  {
-    value: "intermediate",
-    title: "Intermediate",
-    subtitle: "Balanced Power & Control",
-    tag: "All-around growth",
-  },
-  {
-    value: "advanced",
-    title: "Advanced / Pro",
-    subtitle: "Precision & Tour Performance",
-    tag: "Raw spin & control",
-  },
+  { value: "beginner", title: "Beginner" },
+  { value: "intermediate", title: "Intermediate" },
+  { value: "advanced", title: "Advanced / Pro" },
 ];
 
 const PLAYSTYLE_OPTIONS: ReadonlyArray<{
@@ -93,8 +73,6 @@ export function PaddleDiscoveryFilters({
   currentSort?: string;
   currentInStock?: boolean;
 }) {
-  const prefersReducedMotion = useReducedMotion();
-
   const current = {
     q: currentQuery,
     category: currentCategory,
@@ -111,149 +89,75 @@ export function PaddleDiscoveryFilters({
   });
 
   return (
-    <MotionConfig reducedMotion="user">
-      <section className="space-y-5 rounded-lg border border-[#DCE2DC] bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-[#0E2439]">
-              Pick Your Paddle by Skill Level
-            </h2>
-            <p className="text-xs text-[#5A6772]">
-              Filter paddles matched to your court experience and playing style.
-            </p>
-          </div>
-          {hasPaddleFilters ? (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+          Skill:
+        </span>
+        {SKILL_LEVEL_OPTIONS.map((opt) => {
+          const isActive = activeLevel === opt.value;
+          const totalStock = skillLevelStock?.[opt.value] ?? 0;
+          const href = buildProductsHref(current, {
+            level: isActive ? null : opt.value,
+          });
+
+          return (
             <Link
-              href={clearHref}
-              className="text-xs font-semibold text-[#1B5E3F] underline-offset-2 hover:underline"
+              key={opt.value}
+              href={href}
+              className={
+                isActive
+                  ? "inline-flex items-center gap-1.5 rounded-full bg-[#0E1014] px-3 py-1 text-xs font-bold text-[#D4F82A] transition"
+                  : "inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F4F5F6] px-3 py-1 text-xs font-semibold text-[#0E1014] transition hover:border-[#0E1014] hover:bg-white"
+              }
             >
-              Clear filters
+              <span>{opt.title}</span>
+              <span
+                className={`font-mono text-[10px] tabular-nums ${
+                  isActive ? "text-white/80" : "text-[#4B5563]"
+                }`}
+              >
+                {totalStock}
+              </span>
             </Link>
-          ) : null}
-        </div>
+          );
+        })}
 
-        <motion.div
-          initial={prefersReducedMotion ? false : "hidden"}
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={{
-            hidden: {},
-            visible: {
-              transition: {
-                staggerChildren: prefersReducedMotion ? 0 : 0.06,
-              },
-            },
-          }}
-          className="grid gap-3 sm:grid-cols-3"
+        <span className="ml-1 hidden h-4 w-px bg-[#E5E7EB] sm:inline-block" />
+
+        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+          Style:
+        </span>
+        {PLAYSTYLE_OPTIONS.map((option) => {
+          const isActive = activePlaystyle === option.value;
+          const href = buildProductsHref(current, {
+            playstyle: isActive ? null : option.value,
+          });
+
+          return (
+            <Link
+              key={option.value}
+              href={href}
+              className={
+                isActive
+                  ? "inline-flex items-center rounded-full bg-[#1D4ED8] px-3 py-1 text-xs font-bold text-white transition"
+                  : "inline-flex items-center rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-semibold text-[#0E1014] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+              }
+            >
+              {option.label}
+            </Link>
+          );
+        })}
+      </div>
+
+      {hasPaddleFilters ? (
+        <Link
+          href={clearHref}
+          className="font-mono text-xs font-bold uppercase tracking-wider text-[#1D4ED8] underline underline-offset-4 hover:text-[#0E1014]"
         >
-          {SKILL_LEVEL_CARDS.map((card) => {
-            const isActive = activeLevel === card.value;
-            const totalStock = skillLevelStock?.[card.value] ?? 0;
-            const inStock = totalStock > 0;
-            const href = buildProductsHref(current, {
-              level: isActive ? null : card.value,
-            });
-
-            return (
-              <motion.div
-                key={card.value}
-                variants={{
-                  hidden: { opacity: 0, y: 12 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.25, ease: "easeOut" },
-                  },
-                }}
-                whileHover={
-                  prefersReducedMotion
-                    ? undefined
-                    : { y: -3, transition: { duration: 0.15 } }
-                }
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-              >
-                <Link href={href} className="group block h-full">
-                  <Card
-                    className={
-                      isActive
-                        ? "h-full rounded-lg border-2 border-[#1B5E3F] bg-[#F7F8F5] shadow-none transition-colors"
-                        : "h-full rounded-lg border border-[#DCE2DC] bg-white shadow-none transition-colors hover:border-[#1B5E3F]"
-                    }
-                  >
-                    <CardContent className="flex h-full flex-col justify-between gap-2.5 p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-bold text-[#0E2439]">
-                          {card.title}
-                        </span>
-                        <Badge
-                          variant={inStock ? "default" : "destructive"}
-                          className={
-                            inStock
-                              ? isActive
-                                ? "bg-[#C8E636] font-mono font-bold tabular-nums text-[#0E2439]"
-                                : "border-[#1B5E3F]/25 bg-[#C8E636]/35 font-mono font-semibold tabular-nums text-[#1B5E3F]"
-                              : "font-mono tabular-nums"
-                          }
-                        >
-                          {inStock ? `${totalStock} in stock` : "Out of stock"}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs text-[#5A6772]">{card.subtitle}</p>
-                        <span className="shrink-0 text-[11px] font-medium text-[#1B5E3F]">
-                          {isActive ? "Selected" : card.tag}
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#DCE2DC] pt-4">
-          <span className="mr-1 text-xs font-semibold text-[#0E2439]">
-            Browse by Playstyle:
-          </span>
-          {PLAYSTYLE_OPTIONS.map((option) => {
-            const isActive = activePlaystyle === option.value;
-            const href = buildProductsHref(current, {
-              playstyle: isActive ? null : option.value,
-            });
-
-            return (
-              <motion.div
-                key={option.value}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-                className="inline-block"
-              >
-                <Link
-                  href={href}
-                  className={
-                    isActive
-                      ? "relative inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold text-white transition-colors"
-                      : "relative inline-flex items-center rounded-md border border-[#DCE2DC] bg-[#F7F8F5] px-3 py-1.5 text-xs font-semibold text-[#0E2439] transition-colors hover:border-[#1B5E3F]"
-                  }
-                >
-                  {isActive ? (
-                    <motion.span
-                      layoutId="active-playstyle"
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : { type: "spring", stiffness: 500, damping: 35 }
-                      }
-                      className="absolute inset-0 rounded-md bg-[#1B5E3F]"
-                    />
-                  ) : null}
-                  <span className="relative z-10">{option.label}</span>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
-    </MotionConfig>
+          Clear Paddle Filters
+        </Link>
+      ) : null}
+    </div>
   );
 }

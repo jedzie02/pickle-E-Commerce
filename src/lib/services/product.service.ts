@@ -50,6 +50,7 @@ export interface StorefrontProductCard {
   isFeatured: boolean;
   skillLevel?: SkillLevel | null;
   playstyle?: Playstyle | null;
+  defaultVariantId?: string | null;
 }
 
 export interface StorefrontProductDetail {
@@ -860,7 +861,7 @@ export async function listStorefrontProducts(
       created_at,
       categories!inner(name, slug, is_active),
       product_images(public_url, is_primary, sort_order),
-      product_variants(price_centavos, stock_quantity, reserved_quantity, is_active)
+      product_variants(id, is_default, price_centavos, stock_quantity, reserved_quantity, is_active)
     `
     )
     .eq("is_active", true)
@@ -922,6 +923,12 @@ export async function listStorefrontProducts(
       return a.sort_order - b.sort_order;
     });
 
+    const preferredVariant =
+      activeVariants.find((v) => v.is_default && getAvailableStock(v) > 0) ??
+      activeVariants.find((v) => getAvailableStock(v) > 0) ??
+      activeVariants.find((v) => v.is_default) ??
+      activeVariants[0];
+
     return {
       id: row.id,
       name: row.name,
@@ -936,6 +943,7 @@ export async function listStorefrontProducts(
       isFeatured: row.is_featured,
       skillLevel: row.skill_level,
       playstyle: row.playstyle,
+      defaultVariantId: preferredVariant?.id ?? null,
     };
   });
 

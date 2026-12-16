@@ -9,10 +9,12 @@ export function MobileNavMenu({
   links = STORE_NAV_LINKS,
   className = "sm:hidden",
   navId = "mobile-store-nav",
+  tone = "light",
 }: {
   links?: readonly NavLinkItem[];
   className?: string;
   navId?: string;
+  tone?: "light" | "dark";
 } = {}) {
   const [open, setOpen] = useState(false);
 
@@ -25,6 +27,8 @@ export function MobileNavMenu({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
+  const isDark = tone === "dark";
+
   return (
     <div className={className}>
       <button
@@ -33,7 +37,11 @@ export function MobileNavMenu({
         aria-expanded={open}
         aria-controls={navId}
         aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE2DC] bg-white text-[#0E2439] transition hover:bg-[#F7F8F5]"
+        className={
+          isDark
+            ? "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4F82A]"
+            : "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#0E1014] transition hover:bg-[#F4F5F6]"
+        }
       >
         {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
       </button>
@@ -42,7 +50,11 @@ export function MobileNavMenu({
         <nav
           id={navId}
           aria-label="Mobile navigation"
-          className="absolute inset-x-0 top-full z-40 border-b border-[#DCE2DC] bg-white px-4 py-3 shadow-md"
+          className={
+            isDark
+              ? "absolute inset-x-0 top-full z-40 border-b border-white/10 bg-[#0E1014] px-4 py-4 shadow-2xl"
+              : "absolute inset-x-0 top-full z-40 border-b border-[#E5E7EB] bg-white px-4 py-3 shadow-md"
+          }
         >
           <ul className="flex flex-col gap-1">
             {links.map((item) => (
@@ -50,7 +62,11 @@ export function MobileNavMenu({
                 <Link
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm font-medium text-[#0E2439] transition hover:bg-[#F7F8F5] hover:text-[#1B5E3F]"
+                  className={
+                    isDark
+                      ? "block rounded-lg px-3 py-2.5 font-display text-base font-semibold uppercase tracking-wide text-white transition hover:bg-white/10 hover:text-[#D4F82A]"
+                      : "block rounded-lg px-3 py-2.5 text-sm font-medium text-[#0E1014] transition hover:bg-[#F4F5F6]"
+                  }
                 >
                   {item.label}
                 </Link>

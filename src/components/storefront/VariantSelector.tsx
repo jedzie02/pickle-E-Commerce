@@ -7,12 +7,16 @@ import { Check, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { useCart } from "@/components/cart/CartProvider";
-import { launchBallToBag } from "@/components/motion/StorefrontMotion";
+import {
+  launchBallToBag,
+  TELEMETRY_EASE,
+} from "@/components/motion/StorefrontMotion";
+import { derivePaddleSpecScores } from "@/components/storefront/ProductCard";
+import { PerformanceRatingsPanel } from "@/components/storefront/PerformanceRatingsPanel";
 import { ProductSpecifications } from "@/components/storefront/ProductSpecifications";
 import { BRAND } from "@/lib/brand";
 import { formatPhp } from "@/lib/utils/currency";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import type {
   Playstyle,
   ProductImage,
@@ -127,6 +131,7 @@ export function VariantSelector({
 
   const available = selectedVariant ? computeAvailable(selectedVariant) : 0;
   const activeImage = images[activeImageIdx];
+  const specScores = derivePaddleSpecScores(playstyle, skillLevel);
 
   useEffect(() => {
     const target = addToCartRowRef.current;
@@ -205,362 +210,408 @@ export function VariantSelector({
 
   return (
     <>
-    <div className="grid gap-8 lg:grid-cols-2">
-      <div className="space-y-3">
-        <div
-          ref={stageRef}
-          onMouseMove={handleStageMouseMove}
-          onMouseLeave={() => setIsZooming(false)}
-          className={`relative aspect-square w-full overflow-hidden rounded-2xl border border-stone-200 bg-white ${
-            activeImage && !prefersReducedMotion ? "sm:cursor-zoom-in" : ""
-          }`}
-        >
-          {activeImage ? (
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div
-                key={activeImage.id}
-                initial={
-                  prefersReducedMotion
-                    ? false
-                    : {
-                        opacity: 0,
-                        x: imageDirection * 32,
-                        scale: imageDirection === 0 ? 0.96 : 1,
-                      }
-                }
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={
-                  prefersReducedMotion
-                    ? undefined
-                    : {
-                        opacity: 0,
-                        x: -imageDirection * 32,
-                        scale: imageDirection === 0 ? 1.03 : 1,
-                      }
-                }
-                transition={{ duration: 0.24, ease: [0.2, 0.9, 0.3, 1] }}
-                className="absolute inset-0"
-              >
-                <div
-                  className="relative h-full w-full transition-transform duration-150 ease-out motion-reduce:transition-none"
-                  style={{
-                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-                    transform:
-                      isZooming && !prefersReducedMotion
-                        ? "scale(2.2)"
-                        : "scale(1)",
-                  }}
+      <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* Studio Photo Stage (Left 7 cols) */}
+        <div className="space-y-3 lg:col-span-7">
+          <div
+            ref={stageRef}
+            onMouseMove={handleStageMouseMove}
+            onMouseLeave={() => setIsZooming(false)}
+            className={`relative aspect-square w-full overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F4F5F6] ${
+              activeImage && !prefersReducedMotion ? "sm:cursor-zoom-in" : ""
+            }`}
+          >
+            {activeImage ? (
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.div
+                  key={activeImage.id}
+                  initial={
+                    prefersReducedMotion
+                      ? false
+                      : {
+                          opacity: 0,
+                          x: imageDirection * 28,
+                          scale: imageDirection === 0 ? 0.97 : 1,
+                        }
+                  }
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          opacity: 0,
+                          x: -imageDirection * 28,
+                          scale: imageDirection === 0 ? 1.02 : 1,
+                        }
+                  }
+                  transition={{ duration: 0.24, ease: [0.2, 0.9, 0.3, 1] }}
+                  className="absolute inset-0 bg-[#F4F5F6]"
                 >
-                  <Image
-                    src={activeImage.public_url}
-                    alt={activeImage.alt_text ?? productName}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                </div>
-              </motion.div>
-            </AnimatePresence>
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-stone-400">
-              No product image uploaded
-            </div>
-          )}
+                  <div
+                    className="relative h-full w-full bg-[#F4F5F6] transition-transform duration-150 ease-out motion-reduce:transition-none"
+                    style={{
+                      transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                      transform:
+                        isZooming && !prefersReducedMotion
+                          ? "scale(2.15)"
+                          : "scale(1)",
+                    }}
+                  >
+                    <Image
+                      src={activeImage.public_url}
+                      alt={activeImage.alt_text ?? productName}
+                      fill
+                      priority
+                      loading="eager"
+                      sizes="(max-width: 1024px) 100vw, 58vw"
+                      className="object-contain p-6 mix-blend-multiply sm:p-10"
+                    />
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-[#4B5563]">
+                No product image uploaded
+              </div>
+            )}
 
-          {activeImage && !prefersReducedMotion ? (
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute bottom-3 right-3 z-10 hidden rounded-full bg-[#0E2439]/80 px-2.5 py-1 text-[11px] font-medium text-white transition-opacity duration-200 sm:inline-flex ${
-                isZooming ? "opacity-0" : "opacity-100"
-              }`}
-            >
-              Hover to zoom
-            </span>
+            {activeImage && !prefersReducedMotion ? (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-4 right-4 z-10 hidden rounded-full bg-[#0E1014] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white transition-opacity duration-200 sm:inline-flex ${
+                  isZooming ? "opacity-0" : "opacity-100"
+                }`}
+              >
+                Hover to zoom
+              </span>
+            ) : null}
+          </div>
+
+          {images.length > 1 ? (
+            <div className="grid grid-cols-5 gap-2.5">
+              {images.map((img, idx) => {
+                const isSelected = idx === activeImageIdx;
+                return (
+                  <button
+                    key={img.id}
+                    type="button"
+                    onClick={() => handleSelectThumbnail(idx)}
+                    className="relative aspect-square cursor-pointer overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F4F5F6]"
+                  >
+                    <Image
+                      src={img.public_url}
+                      alt={img.alt_text ?? `${productName} thumbnail ${idx + 1}`}
+                      fill
+                      sizes="100px"
+                      className="object-contain p-2 mix-blend-multiply"
+                    />
+                    {isSelected ? (
+                      <motion.span
+                        layoutId="active-product-thumb"
+                        transition={{
+                          type: "spring",
+                          stiffness: 480,
+                          damping: 32,
+                        }}
+                        className="pointer-events-none absolute inset-0 rounded-xl border-2 border-[#0E1014]"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           ) : null}
         </div>
 
-        {images.length > 1 ? (
-          <div className="grid grid-cols-5 gap-2">
-            {images.map((img, idx) => {
-              const isSelected = idx === activeImageIdx;
-              return (
-                <button
-                  key={img.id}
-                  type="button"
-                  onClick={() => handleSelectThumbnail(idx)}
-                  className="relative aspect-square overflow-hidden rounded-xl border border-[#DCE2DC] bg-white"
-                >
-                  <Image
-                    src={img.public_url}
-                    alt={img.alt_text ?? `${productName} thumbnail ${idx + 1}`}
-                    fill
-                    sizes="100px"
-                    className="object-cover"
-                  />
-                  {isSelected ? (
-                    <motion.span
-                      layoutId="active-product-thumb"
-                      transition={{
-                        type: "spring",
-                        stiffness: 480,
-                        damping: 32,
-                      }}
-                      className="pointer-events-none absolute inset-0 rounded-xl border-2 border-[#1B5E3F] ring-2 ring-inset ring-[#C8E636]/75"
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="space-y-6">
-        {selectedVariant ? (
-          <>
-            <div className="space-y-2">
-              <p className="text-3xl font-bold text-neutral-900">
-                {formatPhp(selectedVariant.price_centavos)}
-              </p>
-              <p className="text-xs font-mono text-neutral-500">
-                SKU: {selectedVariant.sku}
-              </p>
-              <div>
-                {available <= 0 ? (
-                  <span className="inline-block rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-800">
-                    Out of stock
-                  </span>
-                ) : available <= selectedVariant.low_stock_threshold ? (
-                  <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
-                    Only {available} left
-                  </span>
-                ) : (
-                  <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800">
-                    In stock ({available} available)
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-neutral-800">
-                Select Variation
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {variants.map((v) => {
-                  const vAvail = computeAvailable(v);
-                  const isSelected = v.id === selectedVariant.id;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => handleSelectVariant(v)}
-                      className={`rounded-xl border px-3.5 py-2 text-left text-sm transition ${
-                        isSelected
-                          ? "border-[#14532D] bg-[#F5EFE6] font-semibold text-[#14532D]"
-                          : "border-stone-300 bg-white text-stone-800 hover:border-stone-400"
-                      } ${vAvail <= 0 ? "opacity-60" : ""}`}
-                    >
-                      <div>{v.title}</div>
-                      <div className="text-xs text-neutral-500">
-                        {formatPhp(v.price_centavos)}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div ref={addToCartRowRef} className="flex items-center gap-3">
-              <label
-                htmlFor="qty-input"
-                className="text-sm font-medium text-neutral-700"
-              >
-                Qty
-              </label>
-              <input
-                id="qty-input"
-                type="number"
-                min={1}
-                max={Math.max(1, available)}
-                value={quantity}
-                disabled={available <= 0}
-                onChange={(e) => {
-                  const n = Math.floor(Number(e.target.value) || 1);
-                  setQuantity(Math.min(Math.max(1, n), Math.max(1, available)));
-                }}
-                className="h-10 w-20 rounded-xl border border-stone-300 bg-white px-3 text-sm"
-              />
-              <motion.div
-                whileTap={available <= 0 ? undefined : { scale: 0.97 }}
-                className="flex-1"
-              >
-                <Button
-                  type="button"
-                  size="lg"
-                  className={`w-full transition-colors ${
-                    justAdded ? "bg-[#0E2439] hover:bg-[#0E2439]" : ""
-                  }`}
-                  disabled={available <= 0}
-                  onClick={(e) => handleAddToCart(e.currentTarget)}
-                >
+        {/* High-Contrast Buy & Telemetry Column (Right 5 cols) */}
+        <div className="space-y-6 lg:col-span-5">
+          {selectedVariant ? (
+            <>
+              <div className="space-y-2.5 border-b border-[#E5E7EB] pb-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-mono text-3xl font-bold tabular-nums text-[#0E1014] sm:text-4xl">
+                    {formatPhp(selectedVariant.price_centavos)}
+                  </p>
                   {available <= 0 ? (
-                    "Out of Stock"
-                  ) : justAdded ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Check className="h-4 w-4 text-[#C8E636]" />
-                      Added to Bag
+                    <span className="inline-flex items-center rounded-full bg-red-600 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
+                      Out of stock
+                    </span>
+                  ) : available <= selectedVariant.low_stock_threshold ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D4F82A] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider tabular-nums text-[#0E1014]">
+                      Only {available} left
                     </span>
                   ) : (
-                    "Add to Cart"
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F6] px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider tabular-nums text-[#0E1014]">
+                      <span className="h-2 w-2 rounded-full bg-[#15803D]" />
+                      In stock ({available} available)
+                    </span>
                   )}
-                </Button>
-              </motion.div>
-            </div>
-
-            {feedback ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#14532D]/20 bg-[#F5EFE6] px-3.5 py-2.5 text-sm text-[#14532D]">
-                <span>{feedback}</span>
-                <Link href="/cart" className="font-semibold underline">
-                  View Cart
-                </Link>
+                </div>
+                <p className="font-mono text-xs text-[#4B5563]">
+                  SKU: {selectedVariant.sku}
+                </p>
               </div>
-            ) : null}
 
-            <Card className="rounded-lg border-[#DCE2DC] bg-[#F7F8F5] shadow-none">
-              <CardContent className="space-y-2.5 p-4 text-xs text-[#0E2439]">
-                <p className="font-display text-sm font-bold text-[#0E2439]">
+              {/* Bold Athletic Stat Telemetry for Paddles */}
+              {specScores ? (
+                <PerformanceRatingsPanel
+                  power={specScores.power}
+                  control={specScores.control}
+                  spin={specScores.spin}
+                />
+              ) : null}
+
+              <div className="space-y-2.5">
+                <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#0E1014]">
+                  Select Variation
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {variants.map((v) => {
+                    const vAvail = computeAvailable(v);
+                    const isSelected = v.id === selectedVariant.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => handleSelectVariant(v)}
+                        className={`relative cursor-pointer overflow-hidden rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors duration-150 ${
+                          isSelected
+                            ? "border-[#0E1014] text-white"
+                            : "border-[#E5E7EB] bg-white text-[#0E1014] hover:border-[#0E1014]"
+                        } ${vAvail <= 0 ? "opacity-55" : ""}`}
+                      >
+                        {isSelected ? (
+                          <motion.span
+                            layoutId="active-variant-bg"
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.24,
+                              ease: TELEMETRY_EASE,
+                            }}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-[11px] bg-[#0E1014]"
+                          />
+                        ) : null}
+                        <div className="relative z-10 font-semibold">
+                          {v.title}
+                        </div>
+                        <div
+                          className={`relative z-10 mt-0.5 font-mono text-xs font-bold tabular-nums transition-colors duration-150 ${
+                            isSelected ? "text-[#D4F82A]" : "text-[#4B5563]"
+                          }`}
+                        >
+                          {formatPhp(v.price_centavos)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div ref={addToCartRowRef} className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="qty-input"
+                    className="font-mono text-xs font-bold uppercase tracking-wider text-[#4B5563]"
+                  >
+                    Qty
+                  </label>
+                  <input
+                    id="qty-input"
+                    type="number"
+                    min={1}
+                    max={Math.max(1, available)}
+                    value={quantity}
+                    disabled={available <= 0}
+                    onChange={(e) => {
+                      const n = Math.floor(Number(e.target.value) || 1);
+                      setQuantity(Math.min(Math.max(1, n), Math.max(1, available)));
+                    }}
+                    className="h-12 w-20 rounded-xl border border-[#E5E7EB] bg-[#F4F5F6] px-3 font-mono text-sm font-bold tabular-nums text-[#0E1014] focus:border-[#0E1014] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <motion.div
+                  whileTap={available <= 0 ? undefined : { scale: 0.98 }}
+                  className="flex-1"
+                >
+                  <Button
+                    type="button"
+                    variant={justAdded ? "default" : "volt"}
+                    size="lg"
+                    className="h-12 w-full rounded-xl text-sm uppercase tracking-wider"
+                    disabled={available <= 0}
+                    onClick={(e) => handleAddToCart(e.currentTarget)}
+                  >
+                    {available <= 0 ? (
+                      "Out of Stock"
+                    ) : justAdded ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Check className="h-4 w-4 text-[#D4F82A]" />
+                        Added to Bag
+                      </span>
+                    ) : (
+                      "Add to Cart"
+                    )}
+                  </Button>
+                </motion.div>
+              </div>
+
+              {feedback ? (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#0E1014]/15 bg-[#F4F5F6] px-4 py-3 text-xs font-medium text-[#0E1014]">
+                  <span>{feedback}</span>
+                  <Link
+                    href="/cart"
+                    className="shrink-0 font-mono font-bold uppercase tracking-wider text-[#1D4ED8] underline"
+                  >
+                    View Cart
+                  </Link>
+                </div>
+              ) : null}
+
+              <div className="space-y-2.5 rounded-xl border border-[#E5E7EB] bg-[#F4F5F6] p-4 text-xs text-[#0E1014]">
+                <p className="font-display text-base font-bold uppercase tracking-wide text-[#0E1014]">
                   {BRAND.name} Store Guarantee
                 </p>
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#1B5E3F]" />
+                <div className="flex items-center gap-2.5 text-[#4B5563]">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#0E1014]" />
                   <span>30-Day Manufacturing Defect Warranty</span>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className="h-4 w-4 shrink-0 text-[#1B5E3F]" />
+                <div className="flex items-center gap-2.5 text-[#4B5563]">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#0E1014]" />
                   <span>Authentic House-Brand Gear</span>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <Truck className="h-4 w-4 shrink-0 text-[#1B5E3F]" />
+                <div className="flex items-center gap-2.5 text-[#4B5563]">
+                  <Truck className="h-4 w-4 shrink-0 text-[#0E1014]" />
                   <span>
                     Nationwide PH Delivery (Metro Manila ₱150 · Regional rates ₱200–₱350 · Free Metro Manila shipping over ₱5,000)
                   </span>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
 
-            <ProductSpecifications
-              skillLevel={skillLevel}
-              playstyle={playstyle}
-              selectedVariant={selectedVariant}
-              availableStock={available}
-            />
-          </>
-        ) : (
-          <p className="text-sm text-neutral-500">
-            No active variations available for this product.
-          </p>
-        )}
+              <ProductSpecifications
+                skillLevel={skillLevel}
+                playstyle={playstyle}
+                selectedVariant={selectedVariant}
+                availableStock={available}
+              />
+            </>
+          ) : (
+            <p className="text-sm text-[#4B5563]">
+              No active variations available for this product.
+            </p>
+          )}
+        </div>
       </div>
-    </div>
 
-    <AnimatePresence>
-      {showStickyBar && selectedVariant ? (
-        <motion.div
-          initial={prefersReducedMotion ? false : { y: "100%" }}
-          animate={{ y: 0 }}
-          exit={prefersReducedMotion ? undefined : { y: "100%" }}
-          transition={{ duration: 0.28, ease: [0.2, 0.9, 0.3, 1] }}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE2DC] bg-white/95 backdrop-blur-md shadow-[0_-10px_24px_-16px_rgba(14,36,57,0.35)]"
-        >
-          <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5 sm:px-8 lg:px-12">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border border-[#DCE2DC] bg-[#F7F8F5]">
-                {activeImage ? (
-                  <Image
-                    src={activeImage.public_url}
-                    alt={activeImage.alt_text ?? productName}
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                ) : null}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-[#0E2439]">
-                  {productName}
-                </p>
-                {variants.length > 1 ? (
-                  <div className="mt-0.5 flex items-center gap-1.5 overflow-x-auto">
-                    {variants.map((v) => {
-                      const isSelected = v.id === selectedVariant.id;
-                      return (
-                        <button
-                          key={v.id}
-                          type="button"
-                          onClick={() => handleSelectVariant(v)}
-                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] transition ${
-                            isSelected
-                              ? "border-[#1B5E3F] bg-[#F2F7EA] font-semibold text-[#1B5E3F]"
-                              : "border-[#DCE2DC] bg-white text-[#5A6772] hover:border-[#1B5E3F]/50"
-                          }`}
-                        >
-                          {v.title}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="truncate text-xs text-[#5A6772]">
-                    {selectedVariant.title}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-3">
-              <div className="hidden h-6 overflow-hidden font-mono text-base font-bold tabular-nums text-[#0E2439] sm:block">
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
-                    key={selectedVariant.price_centavos}
-                    initial={prefersReducedMotion ? false : { y: 18, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={prefersReducedMotion ? undefined : { y: -18, opacity: 0 }}
-                    transition={{ duration: 0.22, ease: [0.2, 0.9, 0.3, 1] }}
-                    className="block"
-                  >
-                    {formatPhp(selectedVariant.price_centavos)}
-                  </motion.span>
-                </AnimatePresence>
-              </div>
-              <motion.div whileTap={available <= 0 ? undefined : { scale: 0.97 }}>
-                <Button
-                  type="button"
-                  size="default"
-                  disabled={available <= 0}
-                  onClick={(e) => handleAddToCart(e.currentTarget)}
-                  className={
-                    justAdded ? "bg-[#0E2439] hover:bg-[#0E2439]" : ""
+      {/* Obsidian Sticky Buy Bar */}
+      <AnimatePresence>
+        {showStickyBar && selectedVariant ? (
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+            animate={{
+              y: 0,
+              opacity: 1,
+              transition: {
+                duration: prefersReducedMotion ? 0.14 : 0.26,
+                ease: TELEMETRY_EASE,
+              },
+            }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0, transition: { duration: 0.12 } }
+                : {
+                    y: "100%",
+                    transition: { duration: 0.17, ease: TELEMETRY_EASE },
                   }
-                >
-                  {available <= 0 ? (
-                    "Out of Stock"
-                  ) : justAdded ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Check className="h-4 w-4 text-[#C8E636]" />
-                      Added
-                    </span>
+            }
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0E1014]/95 text-white backdrop-blur-md"
+          >
+            <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-8 lg:px-12">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white p-1">
+                  {activeImage ? (
+                    <Image
+                      src={activeImage.public_url}
+                      alt={activeImage.alt_text ?? productName}
+                      fill
+                      sizes="40px"
+                      className="object-contain p-0.5"
+                    />
+                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-sm font-bold uppercase tracking-wide text-white">
+                    {productName}
+                  </p>
+                  {variants.length > 1 ? (
+                    <div className="mt-0.5 flex items-center gap-1.5 overflow-x-auto">
+                      {variants.map((v) => {
+                        const isSelected = v.id === selectedVariant.id;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => handleSelectVariant(v)}
+                            className={`shrink-0 cursor-pointer rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${
+                              isSelected
+                                ? "border-[#D4F82A] bg-[#D4F82A] text-[#0E1014]"
+                                : "border-white/20 bg-white/5 text-[#A1A9B8] hover:text-white"
+                            }`}
+                          >
+                            {v.title}
+                          </button>
+                        );
+                      })}
+                    </div>
                   ) : (
-                    "Add to Cart"
+                    <p className="truncate text-xs text-[#A1A9B8]">
+                      {selectedVariant.title}
+                    </p>
                   )}
-                </Button>
-              </motion.div>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-3">
+                <div className="hidden h-6 overflow-hidden font-mono text-base font-bold tabular-nums text-[#D4F82A] sm:block">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={selectedVariant.price_centavos}
+                      initial={prefersReducedMotion ? false : { y: 18, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={prefersReducedMotion ? undefined : { y: -18, opacity: 0 }}
+                      transition={{ duration: 0.2, ease: [0.2, 0.9, 0.3, 1] }}
+                      className="block"
+                    >
+                      {formatPhp(selectedVariant.price_centavos)}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+                <motion.div whileTap={available <= 0 ? undefined : { scale: 0.97 }}>
+                  <Button
+                    type="button"
+                    variant="volt"
+                    size="default"
+                    disabled={available <= 0}
+                    onClick={(e) => handleAddToCart(e.currentTarget)}
+                    className="uppercase tracking-wider text-xs"
+                  >
+                    {available <= 0 ? (
+                      "Out of Stock"
+                    ) : justAdded ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Check className="h-4 w-4" />
+                        Added
+                      </span>
+                    ) : (
+                      "Add to Cart"
+                    )}
+                  </Button>
+                </motion.div>
+              </div>
             </div>
-          </div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </>
   );
 }

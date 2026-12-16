@@ -1,6 +1,4 @@
 import { Fragment } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Playstyle, ProductVariant, SkillLevel } from "@/types/domain.types";
 
@@ -102,50 +100,45 @@ export function ProductSpecifications({
   });
 
   return (
-    <Card className="rounded-lg border-[#DCE2DC] bg-white shadow-none">
-      <CardHeader className="pb-3">
-        <CardTitle className="font-display text-base font-bold text-[#0E2439]">
-          Specifications
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0">
-        <dl className="text-sm">
-          {rows.map((row, idx) => (
-            <Fragment key={row.label}>
-              {idx > 0 ? <Separator className="bg-[#DCE2DC]" /> : null}
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-xs font-medium text-[#5A6772]">
-                  {row.label}
-                </dt>
-                <dd className="text-right">
-                  {row.isAvailability ? (
-                    <Badge
-                      variant={row.inStock ? "default" : "destructive"}
-                      className={
-                        row.inStock
-                          ? "border-[#1B5E3F]/25 bg-[#C8E636]/40 font-mono font-semibold tabular-nums text-[#1B5E3F]"
-                          : "font-mono tabular-nums"
-                      }
-                    >
-                      {row.value}
-                    </Badge>
-                  ) : (
-                    <span
-                      className={
-                        row.isMono
-                          ? "font-mono text-xs font-semibold tabular-nums text-[#0E2439]"
-                          : "text-xs font-semibold text-[#0E2439]"
-                      }
-                    >
-                      {row.value}
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </Fragment>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+      <h2 className="font-display text-lg font-bold uppercase tracking-wide text-[#0E1014]">
+        Specifications
+      </h2>
+      <dl className="mt-3 text-sm">
+        {rows.map((row, idx) => (
+          <Fragment key={row.label}>
+            {idx > 0 ? <Separator className="bg-[#E5E7EB]" /> : null}
+            <div className="flex items-center justify-between gap-4 py-2.5">
+              <dt className="font-mono text-xs uppercase tracking-wider text-[#4B5563]">
+                {row.label}
+              </dt>
+              <dd className="text-right">
+                {row.isAvailability ? (
+                  <span
+                    className={
+                      row.inStock
+                        ? "inline-flex items-center gap-1.5 rounded-full bg-[#D4F82A] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tabular-nums text-[#0E1014]"
+                        : "inline-flex items-center rounded-full bg-red-600 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tabular-nums text-white"
+                    }
+                  >
+                    {row.value}
+                  </span>
+                ) : (
+                  <span
+                    className={
+                      row.isMono
+                        ? "font-mono text-xs font-bold tabular-nums text-[#0E1014]"
+                        : "text-xs font-bold text-[#0E1014]"
+                    }
+                  >
+                    {row.value}
+                  </span>
+                )}
+              </dd>
+            </div>
+          </Fragment>
+        ))}
+      </dl>
+    </div>
   );
 }

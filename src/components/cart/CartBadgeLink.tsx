@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { hydrateCartAction } from "@/app/actions/cart.actions";
 import { useCart } from "@/components/cart/CartProvider";
+import {
+  BAG_CATCH_EVENT,
+  TELEMETRY_EASE,
+} from "@/components/motion/StorefrontMotion";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Sheet,
@@ -37,9 +41,28 @@ export function CartBadgeLink({
     removeItem,
   } = useCart();
 
+  const prefersReducedMotion = useReducedMotion();
   const [validated, setValidated] = useState<CartValidationResult | null>(null);
   const [validatedKey, setValidatedKey] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [catchPulseKey, setCatchPulseKey] = useState(0);
+  const [catching, setCatching] = useState(false);
+  const catchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const handleCatch = () => {
+      setCatchPulseKey((k) => k + 1);
+      setCatching(true);
+      if (catchTimerRef.current) clearTimeout(catchTimerRef.current);
+      catchTimerRef.current = setTimeout(() => setCatching(false), 440);
+    };
+
+    window.addEventListener(BAG_CATCH_EVENT, handleCatch);
+    return () => {
+      window.removeEventListener(BAG_CATCH_EVENT, handleCatch);
+      if (catchTimerRef.current) clearTimeout(catchTimerRef.current);
+    };
+  }, []);
 
   const cartKey = useMemo(() => JSON.stringify(items), [items]);
   const loading =
@@ -83,26 +106,42 @@ export function CartBadgeLink({
 
   return (
     <Sheet open={isDrawerOpen} onOpenChange={setDrawerOpen}>
-      <motion.div whileTap={{ scale: 0.97 }} className="inline-block">
+      <motion.div
+        animate={
+          catching && !prefersReducedMotion
+            ? { scale: [1, 1.09, 1] }
+            : { scale: 1 }
+        }
+        transition={{ duration: 0.22, ease: TELEMETRY_EASE }}
+        whileTap={{ scale: 0.96 }}
+        className="inline-block"
+      >
         <SheetTrigger
           render={
             <button
               type="button"
               data-cart-bag="true"
               aria-label="Open shopping bag"
-              className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0E2439] px-2.5 py-2 text-xs font-medium text-white transition hover:bg-[#183857] sm:gap-2 sm:px-3.5 sm:text-sm"
+              className="relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#D4F82A] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#0E1014] transition hover:bg-[#C3E81A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:gap-2 sm:px-4 sm:py-2"
             />
           }
         >
-          <ShoppingBag className="h-4 w-4 text-[#C8E636]" />
+          {catching ? (
+            <span
+              key={catchPulseKey}
+              aria-hidden="true"
+              className="animate-bag-catch-ring pointer-events-none absolute inset-0 rounded-full"
+            />
+          ) : null}
+          <ShoppingBag className="h-3.5 w-3.5 stroke-[2.25]" />
           <span>Bag</span>
           {isHydrated && totalQuantity > 0 ? (
             <motion.span
               key={totalQuantity}
-              initial={{ scale: 1.25 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 500, damping: 24 }}
-              className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#C8E636] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#0E2439]"
+              initial={prefersReducedMotion ? { opacity: 0.6 } : { scale: 1.25 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.2, ease: TELEMETRY_EASE }}
+              className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#0E1014] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums text-[#D4F82A]"
             >
               {totalQuantity}
             </motion.span>
@@ -112,33 +151,37 @@ export function CartBadgeLink({
 
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 border-l border-[#DCE2DC] bg-white p-0 text-[#0E2439] sm:max-w-md"
+        className="flex w-full flex-col gap-0 border-l border-[#E5E7EB] bg-white p-0 text-[#0E1014] sm:max-w-md"
       >
-        <SheetHeader className="border-b border-[#DCE2DC] px-5 py-4">
-          <SheetTitle className="font-display text-lg font-bold text-[#0E2439]">
+        <SheetHeader className="border-b border-white/10 bg-[#0E1014] px-5 py-4 text-white">
+          <SheetTitle className="font-display text-xl font-bold uppercase tracking-wide text-white">
             Your Bag ({isHydrated ? totalQuantity : 0})
           </SheetTitle>
-          <SheetDescription className="text-xs text-[#5A6772]">
+          <SheetDescription className="text-xs text-[#A1A9B8]">
             Live inventory and PHP pricing verified at checkout.
           </SheetDescription>
         </SheetHeader>
 
         {/* Free Metro Manila Shipping Progress Bar */}
-        <div className="border-b border-[#DCE2DC] bg-[#F7F8F5] px-5 py-3">
-          <div className="flex items-center justify-between gap-2 text-xs font-medium">
-            <span className="text-[#0E2439]">
+        <div className="border-b border-[#E5E7EB] bg-[#F4F5F6] px-5 py-3.5">
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="text-[#0E1014]">
               {shipping.unlocked
-                ? "You've unlocked Free Metro Manila Shipping!"
+                ? "Unlocked: Free Metro Manila Shipping"
                 : `Add ${formatPhp(shipping.remainingCentavos)} more for Free Metro Manila Shipping`}
             </span>
-            <span className="font-mono tabular-nums text-[#1B5E3F]">
+            <span className="font-mono font-bold tabular-nums text-[#1D4ED8]">
               {shipping.progressPercent}%
             </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full border border-[#DCE2DC] bg-white">
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E5E7EB]">
             <div
-              className="h-full bg-gradient-to-r from-[#1B5E3F] to-[#C8E636] transition-all duration-300"
-              style={{ width: `${shipping.progressPercent}%` }}
+              className={`h-full w-full origin-left rounded-full transition-transform duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                shipping.unlocked ? "bg-[#15803D]" : "bg-[#0E1014]"
+              }`}
+              style={{
+                transform: `scaleX(${Math.max(0, Math.min(1, shipping.progressPercent / 100))})`,
+              }}
             />
           </div>
         </div>
@@ -146,54 +189,72 @@ export function CartBadgeLink({
         {/* Drawer Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {error ? (
-            <p className="rounded-md bg-red-50 p-3 text-xs text-red-700">
+            <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
               {error}
             </p>
           ) : null}
 
           {!isHydrated || (loading && !validated) ? (
             <div className="space-y-3">
-              <div className="h-20 animate-pulse rounded-lg bg-[#DCE2DC]/50" />
-              <div className="h-20 animate-pulse rounded-lg bg-[#DCE2DC]/50" />
+              <div className="h-20 animate-pulse rounded-xl bg-[#F4F5F6]" />
+              <div className="h-20 animate-pulse rounded-xl bg-[#F4F5F6]" />
             </div>
           ) : items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
-              <ShoppingBag className="h-8 w-8 text-[#5A6772]/60" />
-              <p className="mt-3 text-sm font-semibold text-[#0E2439]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F5F6]">
+                <ShoppingBag className="h-5 w-5 text-[#4B5563]" />
+              </div>
+              <p className="mt-3 font-display text-lg font-bold uppercase tracking-wide text-[#0E1014]">
                 Your bag is empty
               </p>
-              <p className="mt-1 text-xs text-[#5A6772]">
-                Explore paddles, balls, and court gear to get started.
+              <p className="mt-1 text-xs text-[#4B5563]">
+                Explore raw carbon paddles, outdoor balls, and court gear.
               </p>
               <Link
                 href="/products"
                 onClick={closeDrawer}
-                className={buttonVariants({ size: "sm", className: "mt-4" })}
+                className={buttonVariants({ size: "sm", className: "mt-5" })}
               >
-                Browse Gear
+                Shop All Gear
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-[#DCE2DC]">
-              {(validated?.items ?? []).map((item) => {
-                const atMax = item.requestedQuantity >= item.availableStock;
+            <div className="divide-y divide-[#E5E7EB]">
+              <AnimatePresence initial={false}>
+                {(validated?.items ?? []).map((item) => {
+                  const atMax = item.requestedQuantity >= item.availableStock;
 
-                return (
-                  <div
-                    key={item.variantId}
-                    className="flex items-start gap-3.5 py-3.5 first:pt-0"
-                  >
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded border border-[#DCE2DC] bg-[#F7F8F5]">
+                  return (
+                    <motion.div
+                      key={item.variantId}
+                      layout={!prefersReducedMotion}
+                      initial={
+                        prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }
+                      }
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={
+                        prefersReducedMotion
+                          ? { opacity: 0, transition: { duration: 0.12 } }
+                          : {
+                              opacity: 0,
+                              x: 18,
+                              transition: { duration: 0.18, ease: TELEMETRY_EASE },
+                            }
+                      }
+                      transition={{ duration: 0.22, ease: TELEMETRY_EASE }}
+                      className="flex items-start gap-3.5 py-4 first:pt-0"
+                    >
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F4F5F6]">
                       {item.imageUrl ? (
                         <Image
                           src={item.imageUrl}
                           alt={item.productName}
                           fill
                           sizes="64px"
-                          className="object-cover"
+                          className="object-contain p-1.5"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-[10px] text-[#5A6772]">
+                        <div className="flex h-full items-center justify-center text-[10px] text-[#4B5563]">
                           No photo
                         </div>
                       )}
@@ -208,23 +269,23 @@ export function CartBadgeLink({
                               : "/cart"
                           }
                           onClick={closeDrawer}
-                          className="line-clamp-1 text-sm font-bold text-[#0E2439] hover:text-[#1B5E3F]"
+                          className="line-clamp-1 text-sm font-bold text-[#0E1014] hover:text-[#1D4ED8]"
                         >
                           {item.productName}
                         </Link>
-                        <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-[#0E2439]">
+                        <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-[#0E1014]">
                           {formatPhp(item.lineTotalCentavos)}
                         </span>
                       </div>
 
                       {item.variantTitle ? (
-                        <p className="text-xs text-[#5A6772]">
+                        <p className="text-xs text-[#4B5563]">
                           {item.variantTitle}
                         </p>
                       ) : null}
 
                       <div className="flex items-center justify-between pt-1.5">
-                        <div className="inline-flex items-center rounded border border-[#DCE2DC]">
+                        <div className="inline-flex items-center rounded-md border border-[#E5E7EB] bg-[#F4F5F6]">
                           <button
                             type="button"
                             aria-label={`Decrease quantity for ${item.productName}`}
@@ -234,11 +295,11 @@ export function CartBadgeLink({
                                 item.requestedQuantity - 1
                               )
                             }
-                            className="px-2 py-1 text-[#0E2439] transition hover:bg-[#F7F8F5]"
+                            className="px-2 py-1 text-[#0E1014] transition hover:bg-[#E5E7EB]"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums">
+                          <span className="px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums">
                             {item.requestedQuantity}
                           </span>
                           <button
@@ -251,7 +312,7 @@ export function CartBadgeLink({
                                 item.requestedQuantity + 1
                               )
                             }
-                            className="px-2 py-1 text-[#0E2439] transition hover:bg-[#F7F8F5] disabled:cursor-not-allowed disabled:opacity-40"
+                            className="px-2 py-1 text-[#0E1014] transition hover:bg-[#E5E7EB] disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
@@ -260,29 +321,30 @@ export function CartBadgeLink({
                         <button
                           type="button"
                           onClick={() => removeItem(item.variantId)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#5A6772] transition hover:text-red-600"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#4B5563] transition hover:text-red-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Remove
                         </button>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
             </div>
           )}
         </div>
 
         {/* Drawer Footer */}
         {items.length > 0 ? (
-          <SheetFooter className="border-t border-[#DCE2DC] bg-[#F7F8F5] px-5 py-4">
+          <SheetFooter className="border-t border-[#E5E7EB] bg-[#F4F5F6] px-5 py-4">
             <div className="w-full space-y-3">
               <div className="flex items-baseline justify-between">
-                <span className="text-sm font-medium text-[#5A6772]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">
                   Subtotal
                 </span>
-                <span className="font-mono text-lg font-bold tabular-nums text-[#0E2439]">
+                <span className="font-mono text-lg font-bold tabular-nums text-[#0E1014]">
                   {formatPhp(subtotalCentavos)}
                 </span>
               </div>
@@ -290,7 +352,11 @@ export function CartBadgeLink({
               <Link
                 href="/checkout"
                 onClick={closeDrawer}
-                className={buttonVariants({ size: "lg", className: "w-full" })}
+                className={buttonVariants({
+                  variant: "volt",
+                  size: "lg",
+                  className: "w-full uppercase tracking-wider",
+                })}
               >
                 Proceed to Checkout
               </Link>
@@ -298,7 +364,7 @@ export function CartBadgeLink({
               <Link
                 href="/cart"
                 onClick={closeDrawer}
-                className="block text-center text-xs font-semibold text-[#1B5E3F] underline-offset-2 hover:underline"
+                className="block text-center text-xs font-semibold text-[#0E1014] underline underline-offset-4 hover:text-[#1D4ED8]"
               >
                 View Full Bag
               </Link>
