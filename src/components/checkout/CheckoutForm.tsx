@@ -219,8 +219,11 @@ export function CheckoutForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-6">
+    <form
+      onSubmit={handleSubmit}
+      className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]"
+    >
+      <div className="min-w-0 space-y-6">
         {isGuest ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DCE2DC] bg-[#F7F8F5] px-4 py-3 text-sm text-[#0E2439]">
             <span>
@@ -236,7 +239,7 @@ export function CheckoutForm({
         ) : null}
 
         {savedAddresses.length > 0 ? (
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="text-base">Saved Philippine Addresses</CardTitle>
             </CardHeader>
@@ -247,6 +250,7 @@ export function CheckoutForm({
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="h-auto max-w-full whitespace-normal py-2 text-left leading-snug"
                   onClick={() => applySavedAddress(addr)}
                 >
                   {addr.recipient_name} — {addr.city}, {addr.province}
@@ -256,9 +260,9 @@ export function CheckoutForm({
           </Card>
         ) : null}
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>
+            <CardTitle className="break-words">
               {isGuest
                 ? "Contact & Shipping Information"
                 : `Shipping Information (${customerEmail})`}
@@ -354,7 +358,7 @@ export function CheckoutForm({
                   required
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-10 w-full min-w-0 max-w-full truncate rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {!isCanonicalProvince && province ? (
                     <option value={province}>{province}</option>
@@ -410,7 +414,7 @@ export function CheckoutForm({
         </Card>
       </div>
 
-      <Card className="h-fit">
+      <Card className="h-fit min-w-0">
         <CardHeader>
           <CardTitle>Order Review</CardTitle>
         </CardHeader>
@@ -421,7 +425,7 @@ export function CheckoutForm({
                 key={item.variantId}
                 className="flex items-start justify-between gap-2 py-2.5 text-sm"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium text-neutral-900">
                     {item.productName}
                   </p>
@@ -435,7 +439,7 @@ export function CheckoutForm({
                     </p>
                   ) : null}
                 </div>
-                <span className="font-medium text-neutral-900">
+                <span className="shrink-0 font-medium text-neutral-900">
                   {formatPhp(item.lineTotalCentavos)}
                 </span>
               </div>
